@@ -1,7 +1,7 @@
 {
   "trade_date": "2026-11-30",
-  "checked_at": "2026-11-30T15:20:25.946+08:00",
-  "run_id": "46372933907",
+  "checked_at": "2026-11-30T17:50:27.783+08:00",
+  "run_id": "46394294965",
   "status": "SAME_DATE_COMPARISON_ONLY",
   "source_capture_run_id": "46356775915",
   "source_capture_artifact_id": 15350077870,
@@ -13,7 +13,7 @@
     {
       "ex": "tse",
       "url": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20261130&type=ALLBUT0999&response=json",
-      "checked_at": "2026-11-30T15:20:28.970+08:00",
+      "checked_at": "2026-11-30T17:50:31.534+08:00",
       "http_status": 200,
       "status": "AVAILABLE_SAME_DATE",
       "row_count": 1395,
@@ -22,7 +22,7 @@
     {
       "ex": "otc",
       "url": "https://www.tpex.org.tw/www/zh-tw/afterTrading/dailyQuotes?date=2026%2F11%2F30&response=json",
-      "checked_at": "2026-11-30T15:20:30.850+08:00",
+      "checked_at": "2026-11-30T17:50:33.078+08:00",
       "http_status": 200,
       "status": "AVAILABLE_SAME_DATE",
       "row_count": 13700,
@@ -78,14 +78,14 @@
   },
   "candidate_status": "RESEARCH_ONLY",
   "candidate_count": 16,
-  "artifact": "mis-validation-46372933907",
+  "artifact": "mis-validation-46394294965",
   "candidate_publication": {
     "status": "PUBLISHED",
     "idempotent": false,
     "path": "state/candidates/2026-11-30.json",
     "revision": 1,
     "published_at": "2026-11-30T13:34:21.094+08:00",
-    "commit_sha": "da32142fb46c9c7bbbb51a027d491af8b762eb29"
+    "commit_sha": "cd6130ecfc31229c31debabe0ddf6f9ab69aa9d0"
   },
   "publication_observations": [
     {
@@ -135,8 +135,32 @@
           "response_date": "20261130"
         }
       ]
+    },
+    {
+      "checked_at": "2026-11-30T17:50:27.783+08:00",
+      "status": "SAME_DATE_COMPARISON_ONLY",
+      "sources": [
+        {
+          "ex": "tse",
+          "url": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20261130&type=ALLBUT0999&response=json",
+          "checked_at": "2026-11-30T17:50:31.534+08:00",
+          "http_status": 200,
+          "status": "AVAILABLE_SAME_DATE",
+          "row_count": 1395,
+          "response_date": "20261130"
+        },
+        {
+          "ex": "otc",
+          "url": "https://www.tpex.org.tw/www/zh-tw/afterTrading/dailyQuotes?date=2026%2F11%2F30&response=json",
+          "checked_at": "2026-11-30T17:50:33.078+08:00",
+          "http_status": 200,
+          "status": "AVAILABLE_SAME_DATE",
+          "row_count": 13700,
+          "response_date": "20261130"
+        }
+      ]
     }
   ],
   "publication_timing_note": "Only observed checks bound availability; exact release time is not assumed.",
-  "updated_at": "2026-11-30T15:21:16.130+08:00"
+  "updated_at": "2026-11-30T17:50:41.689+08:00"
 }
