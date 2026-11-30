@@ -13,5 +13,6 @@
   "capture_claimed": true,
   "capture_owner_run_id": "46465679880",
   "claimed_at": "2026-12-01T00:47:06.027+08:00",
-  "updated_at": "2026-12-01T00:47:06.027+08:00"
+  "updated_at": "2026-12-01T00:47:11.261+08:00",
+  "preclose_captured": false
 }
