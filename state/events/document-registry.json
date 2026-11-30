@@ -4,12 +4,12 @@
     "last_checked_at": "2026-10-09T11:00:24+08:00"
   },
   "https://www.capitalfund.com.tw/etf/product/detail/195": {
-    "sha256": "97a9573c93f5d6d8412111d93ae7520fc2901a7b8f89c191e47cf0b5616c694f",
-    "last_checked_at": "2026-11-30T16:23:20+08:00"
+    "sha256": "218b03ed0450bdf22cf4c3a20f59f12e4b5ed8e34958819d890cf73a04b4df41",
+    "last_checked_at": "2026-12-01T06:44:01+08:00"
   },
   "https://www.fhtrust.com.tw/ETF/etf_detail/ETF21": {
-    "sha256": "22b95e33039d990ca5b348191e30a7e83ac288e20f499c44457cc60cc36b261c",
-    "last_checked_at": "2026-11-30T16:23:20+08:00"
+    "sha256": "8d675e4596cd48ef790ecbbe8d4df4cb334f57eaa4b73abc1ced43d955c9654f",
+    "last_checked_at": "2026-12-01T06:44:01+08:00"
   },
   "https://www.lseg.com/content/dam/ftse-russell/en_us/documents/ground-rules/ftse-twse-taiwan-index-series-ground-rules.pdf": {
     "sha256": "b9019a8a6accfcc7e544f439b068ecd06d11e9c5fc6095308b0aa68bd6df1d25",
@@ -17,6 +17,6 @@
   },
   "https://www.twse.com.tw/downloads/en/products/indices/IndexSen20.pdf": {
     "sha256": "ff2c882477fa19e6a12ea2e78d08797e7b9ca15e273386a9fa45efcee9cb6f92",
-    "last_checked_at": "2026-11-30T16:23:20+08:00"
+    "last_checked_at": "2026-12-01T06:44:01+08:00"
   }
 }
