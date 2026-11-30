@@ -15,7 +15,7 @@
   "policy_delay_seconds": 912.0,
   "eligible": true,
   "runner_started_at": "2026-11-30T00:36:10Z",
-  "scan_started_at": null,
+  "scan_started_at": "2026-11-30T08:36:20.275752+08:00",
   "scan_finished_at": null,
   "published_at": null,
   "result": "LEASED",
