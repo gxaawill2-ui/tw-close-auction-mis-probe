@@ -17,7 +17,8 @@ test('before open without data is not a zero-candidate success',()=>{
  assert.equal(view.state,'BEFORE_OPEN');assert.equal(view.data,null);
 });
 test('running capture, pending publication and genuine capture failure stay distinct',()=>{
- assert.equal(model(null,{live:{trade_date:'2026-10-08',status:'running'}}).state,'CAPTURING');
+ assert.equal(ui.model(new Date('2026-10-08T13:00:00+08:00'),{calendar,live:{trade_date:'2026-10-08',status:'running'}}).state,'CAPTURING');
+ assert.equal(model(null,{live:{trade_date:'2026-10-08',status:'running'}}).state,'CAPTURE_INCOMPLETE');
  assert.equal(model(null,{live:{trade_date:'2026-10-08',capture_outcome:'CAPTURE_SUCCESS'}}).state,'PUBLISHING_DELAY');
  assert.equal(model(null,{live:{trade_date:'2026-10-08',capture_outcome:'CAPTURE_FAILED'}}).state,'CAPTURE_FAILED');
 });

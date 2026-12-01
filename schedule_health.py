@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
 import candidate_publication
+import claim_safety
 
 TZ = ZoneInfo('Asia/Taipei')
 WORKFLOW = '.github/workflows/twse-mis-probe.yml'
@@ -23,7 +24,7 @@ def instant(value):
         return None
 
 
-def summarize(now, calendar, live, candidates, runs):
+def summarize(now, calendar, live, candidates, runs, owner_run=None):
     """A GitHub Run is a trigger receipt, never proof of MIS/publication success."""
     now = now.astimezone(TZ)
     date = now.date().isoformat()
@@ -47,7 +48,7 @@ def summarize(now, calendar, live, candidates, runs):
     observed.sort(key=lambda r: r['created_at'])
     complete_run_list = valid_runs and runs['total_count'] == len(runs['workflow_runs'])
     cutoff = now.replace(hour=13, minute=2, second=0, microsecond=0)
-    on_time = any(instant(r['created_at']) <= cutoff for r in observed)
+    on_time = any(now.replace(hour=11,minute=47,second=0,microsecond=0) <= instant(r['created_at']) <= cutoff for r in observed)
     trigger = ('RUN_CREATED_BY_1302' if on_time else
                'UNKNOWN_RUN_LOOKUP' if not complete_run_list else
                'WAITING_FOR_1302' if now < cutoff else 'NO_LIVE_RUN_BY_1302')
@@ -71,11 +72,21 @@ def summarize(now, calendar, live, candidates, runs):
         publication = 'PUBLICATION_FAILED'
     failed_capture = (str(live.get('status', '')).startswith('failed') or
                       live.get('capture_outcome') == 'CAPTURE_FAILED')
+    owner=str(live.get('capture_owner_run_id') or live.get('run_id') or '')
+    terminal=claim_safety.terminal_owner(owner_run,owner,now)
+    if not terminal:
+        terminal=any(claim_safety.terminal_owner(r,owner,now) for r in runs.get('workflow_runs',[]) if isinstance(r,dict)) if valid_runs else False
+    orphan=bool(live.get('capture_claimed') and terminal and not claim_safety.market_evidence(live))
+    blocked=orphan and any(r['run_id']!=owner for r in observed)
     if trading is False:
         state = 'NONTRADING_DAY'
         trigger = 'NOT_REQUIRED'
     elif trading is None:
         state = 'UNKNOWN_CALENDAR'
+    elif orphan:
+        state = 'ORPHAN_CLAIM_BLOCKING_BACKUPS' if blocked else 'OWNER_TERMINATED_WITHOUT_CAPTURE'
+    elif terminal and live.get('capture_claimed') and publication != 'PUBLISHED':
+        state = 'OWNER_TERMINATED_WITH_CAPTURE_EVIDENCE'
     elif failed_capture:
         state = 'CAPTURE_FAILED'
     elif publication in ('PUBLICATION_FAILED', 'INVALID_OR_WRONG_DAY_PUBLICATION'):
@@ -87,7 +98,7 @@ def summarize(now, calendar, live, candidates, runs):
     elif live.get('preclose_captured') or live.get('reference_progress'):
         state = 'CAPTURING'
     elif live.get('status') == 'running':
-        state = 'RUNNER_ARMED_MIS_PENDING'
+        state = 'CAPTURE_INCOMPLETE_AFTER_DEADLINE' if now.strftime('%H:%M:%S') >= '13:40:00' else 'RUNNER_ARMED_MIS_PENDING'
     elif any(r['status'] == 'in_progress' for r in observed):
         state = 'WORKFLOW_STARTED_MIS_PENDING'
     elif any(r['status'] in ('queued', 'pending', 'waiting', 'requested') for r in observed):
@@ -101,5 +112,7 @@ def summarize(now, calendar, live, candidates, runs):
             'primary_check_deadline': cutoff.isoformat(), 'live_runs': observed,
             'capture_status': live.get('capture_outcome') or live.get('status'),
             'publication_status': publication, 'candidate_count': count,
+            'claim_owner_run_id':owner or None,'owner_terminal_verified':terminal,
+            'orphan_claim':orphan,'backup_runs_observed':blocked,
             'mis_requests': 0, 'no_backfill': True,
             'limitations': 'Run creation is not runner start; external HTTP/token status requires provider history. Native health schedule can itself be delayed.'}

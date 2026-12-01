@@ -59,6 +59,7 @@ on:
         default: ""
         type: string
 permissions:
+  actions: read
   contents: write
   issues: write
 concurrency:

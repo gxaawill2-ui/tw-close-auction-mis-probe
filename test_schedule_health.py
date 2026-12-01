@@ -67,7 +67,7 @@ class ScheduleHealthTests(unittest.TestCase):
 
     def test_armed_and_actually_capturing_are_separate(self):
         live = {'trade_date': DATE, 'status': 'running', 'phase': 'starting'}
-        self.assertEqual(self.summary(live=live)['state'], 'RUNNER_ARMED_MIS_PENDING')
+        self.assertEqual(self.summary(live=live,now=clock('13:00:00'))['state'], 'RUNNER_ARMED_MIS_PENDING')
         live['preclose_captured'] = True
         self.assertEqual(self.summary(live=live)['state'], 'CAPTURING')
 

@@ -101,8 +101,8 @@ async function main(){
   ['chromium-desktop',chromium,{viewport:{width:1440,height:1100}},false],
   ['chromium-mobile',chromium,{...devices['iPhone 13'],viewport:{width:390,height:844}},true],
   ['webkit-iphone',webkit,{...devices['iPhone 13'],viewport:{width:390,height:844}},true]
- ]){
-  const browser=await type.launch();
+ ].filter(([,type])=>!process.env.TEST_BROWSER_ENGINES||process.env.TEST_BROWSER_ENGINES.split(',').includes(type.name()))){
+  const browser=await type.launch(type===chromium&&process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{});
   try{
    const context=await fixtureContext(browser,options),page=await context.newPage(),errors=[];
    page.on('pageerror',error=>errors.push(error.message));await page.goto(base);
@@ -306,6 +306,9 @@ async function main(){
    await publicContext.close();
   }finally{await browser.close();}
  }
+ // Run the new incident UI scenarios in the existing browser CI as well.
+ const claimCheck=await require('node:util').promisify(require('node:child_process').execFile)(process.execPath,['browser_claim_acceptance.cjs'],{env:process.env});
+ console.log(claimCheck.stdout.trim());
  fs.writeFileSync(path.join(OUT,'acceptance.json'),JSON.stringify({verified_at:new Date().toISOString(),commit_sha:process.env.GITHUB_SHA,checks},null,2));
  console.log(JSON.stringify({result:'PASS',checks:checks.length},null,2));
 }

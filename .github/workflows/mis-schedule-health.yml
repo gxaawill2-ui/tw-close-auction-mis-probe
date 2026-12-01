@@ -10,6 +10,7 @@ on:
     paths:
       - '.github/workflows/mis-schedule-health.yml'
 permissions:
+  actions: read
   contents: write
   issues: write
 concurrency:
