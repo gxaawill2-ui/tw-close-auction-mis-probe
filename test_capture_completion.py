@@ -114,7 +114,7 @@ class CompletionTests(unittest.TestCase):
              patch.object(run_control,'publish'),patch.object(run_control,'merge_state') as merge, \
              patch.object(probe,'live',side_effect=live), \
              patch.object(run_control.candidate_publication,'publish_live',return_value={'status':'PUBLISHED'},side_effect=publication_error), \
-             patch.dict(os.environ,{'RUNNER_STARTED_AT':now.isoformat(),'GITHUB_RUN_ID':'test'}):
+             patch.dict(os.environ,{'GITHUB_EVENT_NAME':'workflow_dispatch','RUNNER_STARTED_AT':now.isoformat(),'GITHUB_RUN_ID':'test'}):
             return run_control.run('live',self.out),merge
 
     def test_controller_keeps_partial_success_exit_zero(self):

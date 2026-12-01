@@ -68,7 +68,7 @@ class CalendarGateTests(unittest.TestCase):
             self.assertFalse(self.calendar(root)['is_trading_day']);read.assert_not_called()
 
     def test_missing_calendar_leaves_failure_evidence_without_mis(self):
-        with tempfile.TemporaryDirectory() as root,patch.object(probe,'now_tpe',return_value=NOW),patch.object(c,'receipt'),patch.object(c,'read_state',return_value=({},None)),patch.object(c,'merge_state') as write,patch.object(c,'publish'),patch.object(probe,'get_bytes',side_effect=TimeoutError()),patch.object(probe,'live') as live,patch.object(probe,'fetch_mis') as mis,patch.dict('os.environ',{'GITHUB_RUN_ID':'calendar-test','RUNNER_STARTED_AT':NOW.isoformat()}):
+        with tempfile.TemporaryDirectory() as root,patch.object(probe,'now_tpe',return_value=NOW),patch.object(c,'receipt'),patch.object(c,'read_state',return_value=({},None)),patch.object(c,'merge_state') as write,patch.object(c,'publish'),patch.object(probe,'get_bytes',side_effect=TimeoutError()),patch.object(probe,'live') as live,patch.object(probe,'fetch_mis') as mis,patch.dict('os.environ',{'GITHUB_EVENT_NAME':'workflow_dispatch','GITHUB_RUN_ID':'calendar-test','RUNNER_STARTED_AT':NOW.isoformat()}):
             self.assertEqual(c.run('live',Path(root)),1)
             live.assert_not_called();mis.assert_not_called()
             summary=json.loads((Path(root)/'run_summary.json').read_text())

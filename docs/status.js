@@ -84,6 +84,8 @@
       if(!data.candidate_count&&state==='PARTIAL')headline='今日尚無符合 ±3% 的已確認候選';
       if(data.candidate_count===0&&state==='READY')state='ZERO_CANDIDATES';
     }else if(error){state='UPDATE_FAILED';headline='資料更新失敗／尚無當日結果';message='稍後自動重試；不以昨日資料代替今日。';}
+    else if(live&&live.status==='failed_orphan_claim'){state='CAPTURE_FAILED';headline='今日選股未完成：原執行者已終止';message='原執行權阻擋備援，沒有當日可發布結果；不代表符合 ±3% 的股票為零。';}
+    else if(live&&live.status==='running'&&t.clock>='13:40:00'){state='CAPTURE_INCOMPLETE';headline='今日選股逾時未完成';message='執行狀態尚未更新；沒有當日可發布結果，不代表符合 ±3% 的股票為零。';}
     else if(live&&live.status==='running'){state='CAPTURING';headline='今日尾盤資料擷取中';message='名單產生後自動顯示，無須重新整理。';}
     else if(live&&live.capture_outcome==='CAPTURE_FAILED'){state='CAPTURE_FAILED';headline='今日擷取未完成';message='必要資料不足，尚無可發布的當日結果。';}
     else if(live&&['CAPTURE_SUCCESS','CAPTURE_PARTIAL'].includes(live.capture_outcome)){state='PUBLISHING_DELAY';headline='研究結果發布中／尚無當日結果';message='擷取已完成，正在等待公開名單；這不代表今日沒有候選。';}

@@ -15,6 +15,7 @@ from pathlib import Path
 import probe
 import candidate_publication
 import official_calendar_gate
+import claim_safety
 
 REPO = 'gxaawill2-ui/tw-close-auction-mis-probe'
 ISSUE = 1
@@ -45,11 +46,24 @@ def read_state(path):
     return json.loads(base64.b64decode(data['content'])),data['sha']
 
 
-def merge_state(path, patch):
+def merge_state(path, patch, expected_owner=None):
     # Contents API SHA implements compare-and-swap; live and watchdog can't
     # silently overwrite each other's newer state.
     for _ in range(4):
         current,sha = read_state(path)
+        if expected_owner is not None and str(current.get('capture_owner_run_id') or current.get('run_id')) != str(expected_owner):
+            return current
+        if path.startswith('state/live/') and current.get('capture_owner_run_id'):
+            owner=str(current['capture_owner_run_id'])
+            if expected_owner is not None and owner != str(expected_owner):
+                return current  # Watchdog must not mark a replacement owner failed.
+            writer=patch.get('run_id')
+            if writer is not None and str(writer) != owner:
+                raise RuntimeError('STALE_CAPTURE_OWNER_WRITE_REFUSED')
+            if ('phase' in patch or 'reference_progress' in patch) and writer is None and expected_owner is None:
+                active=os.getenv('GITHUB_RUN_ID')
+                if active and str(active) != owner:
+                    raise RuntimeError('STALE_CAPTURE_OWNER_PROGRESS_REFUSED')
         if patch.get('status') == 'failed_incomplete' and current.get('phase') == 'completed':
             return current
         if patch.get('status') == 'failed_missing' and (current.get('capture_claimed') or current.get('capture_blocked')):
@@ -339,32 +353,112 @@ def receipt():
 
 
 def skip_existing(record):
-    return (record.get('status') in ('success_raw_capture','partial') or bool(record.get('preclose_captured'))
+    return (claim_safety.market_evidence(record) or record.get('status') in ('success_raw_capture','partial') or bool(record.get('preclose_captured'))
             or bool(record.get('capture_blocked')) or bool(record.get('capture_claimed'))
             or record.get('status')=='running')
 
 
-def claim_capture(path, patch):
+def claim_capture(path, patch, recovery=None):
     """Atomic claim: a 409/422 re-reads ownership rather than overwriting it.
 
-    Once claimed the day is never auto-unlocked, even after a crash. An orphaned
-    claim is failed/incomplete evidence, not permission to replay a market window.
+    Default remains immutable. Only the live entry point may request narrowly
+    verified recovery before the original capture deadline; no market replay.
     """
     for _ in range(4):
         current,sha=read_state(path)
-        if skip_existing(current):return False,current,sha
-        current.update(patch)
-        current.update(capture_claimed=True,capture_owner_run_id=patch['run_id'],
+        history=current.get('claim_history',[])
+        proof=None
+        if skip_existing(current):
+            if recovery is None:return False,current,sha
+            proof=orphan_proof(path,current,recovery)
+            if not proof.get('allowed'):return False,current,sha
+            history=[*history,{'state_sha':sha,'record':{k:v for k,v in current.items() if k!='claim_history'},'proof':proof}]
+        # Recheck actual time AFTER all network evidence IO, immediately before CAS.
+        if recovery is not None and not live_admission(recovery['started'],recovery.get('schedule_run'))['allowed']:
+            return False,current,sha
+        updated=dict(patch) if proof else dict(current,**patch)
+        if history:updated['claim_history']=history
+        updated.update(capture_claimed=True,capture_owner_run_id=patch['run_id'],
                        claimed_at=probe.iso(),updated_at=probe.iso())
         payload={'message':'Claim isolated MIS daily capture','branch':'main',
-                 'content':base64.b64encode((json.dumps(current,ensure_ascii=False,indent=2)+'\n').encode()).decode()}
+                 'content':base64.b64encode((json.dumps(updated,ensure_ascii=False,indent=2)+'\n').encode()).decode()}
         if sha:payload['sha']=sha
         try:
             result=api('contents/'+path,'PUT',payload)
-            return True,current,(result.get('content') or {}).get('sha')
+            return True,updated,(result.get('content') or {}).get('sha')
         except urllib.error.HTTPError as exc:
             if exc.code not in (409,422):raise
     raise RuntimeError('Daily capture claim conflict; refusing MIS capture')
+
+
+def live_admission(started, schedule_run=None):
+    return claim_safety.admission(probe.now_tpe(),started,os.getenv('GITHUB_EVENT_NAME'),
+                                 os.getenv('SCHEDULE_CRON',''),schedule_run)
+
+
+def download_claim_artifact(artifact_id):
+    # A redirect may point at a signed blob URL. Never forward the GitHub token.
+    class CleanRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self,req,fp,code,msg,headers,newurl):
+            redirected=super().redirect_request(req,fp,code,msg,headers,newurl)
+            if redirected:
+                if not redirected.full_url.startswith('https://'):
+                    raise ValueError('NON_HTTPS_ARTIFACT_REDIRECT')
+                redirected.remove_header('Authorization')
+            return redirected
+    if os.getenv('GITHUB_REPOSITORY') != REPO:raise RuntimeError('Restricted artifact reader')
+    req=urllib.request.Request('https://api.github.com/repos/'+REPO+'/actions/artifacts/'+str(int(artifact_id))+'/zip',
+        headers={'Authorization':'Bearer '+os.environ['GITHUB_TOKEN'],
+                 'Accept':'application/vnd.github+json','User-Agent':'mis-claim-evidence'})
+    with urllib.request.build_opener(CleanRedirect()).open(req,timeout=8) as response:
+        raw=response.read(claim_safety.MAX_ARCHIVE+1)
+    if len(raw)>claim_safety.MAX_ARCHIVE:raise ValueError('ARTIFACT_TOO_LARGE')
+    return raw
+
+
+def orphan_proof(path,current,context):
+    """Read-only evidence; the caller owns the single atomic replacement PUT."""
+    proof={'allowed':False,'checked_at':probe.iso(),'mis_requests':0}
+    try:
+        date=probe.now_tpe().date().isoformat()
+        owner=str(current.get('capture_owner_run_id',''))
+        if (path!=live_path(date) or current.get('trade_date')!=date or
+                not re.fullmatch(r'\d+',owner) or str(current.get('run_id'))!=owner or
+                owner==os.getenv('GITHUB_RUN_ID') or current.get('capture_blocked') or
+                claim_safety.market_evidence(current)):
+            raise ValueError('PROTECTED_OR_AMBIGUOUS_CLAIM')
+        old=api('actions/runs/'+owner)
+        if not claim_safety.terminal_owner(old,owner,probe.now_tpe()):
+            raise ValueError('OWNER_NOT_VERIFIED_TERMINAL')
+        candidate_path='state/candidates/'+date+'.json'
+        candidates,candidate_sha=read_state(candidate_path)
+        if candidates or candidate_sha:raise ValueError('CANDIDATE_FILE_EXISTS')
+        listing=api('actions/runs/'+owner+'/artifacts?per_page=100')
+        artifacts=listing.get('artifacts') if isinstance(listing,dict) else None
+        if (not isinstance(artifacts,list) or listing.get('total_count')!=len(artifacts) or
+                len(artifacts)!=1):raise ValueError('INCOMPLETE_OR_AMBIGUOUS_ARTIFACT_LIST')
+        artifact=artifacts[0]
+        if not isinstance(artifact,dict):raise ValueError('MALFORMED_ARTIFACT')
+        verified=claim_safety.verify_artifact(download_claim_artifact(artifact['id']),artifact,owner,old)
+        # Re-read terminal metadata and publication after archive download.
+        latest=api('actions/runs/'+owner)
+        if (not claim_safety.terminal_owner(latest,owner,probe.now_tpe()) or
+                latest.get('run_attempt')!=old.get('run_attempt') or
+                latest.get('updated_at')!=old.get('updated_at')):
+            raise ValueError('OWNER_CHANGED_DURING_VERIFICATION')
+        candidates,candidate_sha=read_state(candidate_path)
+        if candidates or candidate_sha:raise ValueError('CANDIDATE_APPEARED_DURING_VERIFICATION')
+        proof.update(allowed=True,reason='TERMINAL_OWNER_VERIFIED_NO_MARKET_EVIDENCE',
+                     owner_run_id=owner,owner_conclusion=old['conclusion'],
+                     owner_updated_at=old['updated_at'],owner_run_attempt=old.get('run_attempt'),
+                     artifact_id=artifact['id'],artifact=verified)
+    except Exception as exc:
+        # Fixed codes/types only: signed URLs and credentials never reach state.
+        proof.update(reason=str(exc) if isinstance(exc,ValueError) and re.fullmatch(r'[A-Z_]+',str(exc)) else 'EVIDENCE_LOOKUP_FAILED',
+                     error_type=type(exc).__name__)
+    output=context.get('output')
+    if output:(output/'orphan_claim_check.json').write_text(json.dumps(proof,indent=2))
+    return proof
 
 
 def dispatch_safety(output):
@@ -409,7 +503,9 @@ def health(output, receipt_error=None):
     record=saved(live_path(date))
     candidates=saved('state/candidates/'+date+'.json')
     runs=attempt('live_run_lookup',lambda:api(schedule_health.run_query(now)))
-    summary=schedule_health.summarize(now,calendar,record,candidates,runs)
+    owner=record.get('capture_owner_run_id') or record.get('run_id')
+    owner_run=attempt('claim_owner_lookup',lambda:api('actions/runs/'+str(int(owner)))) if owner else None
+    summary=schedule_health.summarize(now,calendar,record,candidates,runs,owner_run)
     result={'mode':'health','checked_at':probe.iso(),'live_state':record,
             'event':os.getenv('GITHUB_EVENT_NAME'),'cron':os.getenv('SCHEDULE_CRON'),
             'health':summary,'monitor_errors':errors}
@@ -418,15 +514,22 @@ def health(output, receipt_error=None):
     # Local evidence survives remote receipt/write/Issue timeouts and is uploaded
     # by the existing health workflow. Monitoring never calls MIS or the collector.
     checkpoint()
+    if summary.get('orphan_claim'):
+        # Diagnose, never clear/transfer ownership from the health process.
+        attempt('orphan_watchdog',lambda:merge_state(live_path(date),{
+            'status':'failed_orphan_claim','capture_outcome':'CAPTURE_FAILED',
+            'error':'OWNER_TERMINATED_WITHOUT_CAPTURE; backups blocked; no backfill',
+            'owner_terminal_status':owner_run.get('conclusion') if owner_run else 'VERIFIED_IN_RUN_LIST',
+            'watchdog_at':probe.iso()},expected_owner=owner))
     if summary['is_trading_day'] is True and now.strftime('%H:%M:%S') >= '13:40:00' and record.get('phase') != 'completed':
         if not record and not any(e['stage']==live_path(date) for e in errors):
             attempt('missing_watchdog',lambda:merge_state(live_path(date),{
                 'trade_date':date,'status':'failed_missing','phase':'watchdog',
                 'error':'No live execution record by the health check; no backfill'}))
-        elif record.get('status') == 'running':
+        elif record.get('status') == 'running' and owner and not summary.get('orphan_claim'):
             attempt('incomplete_watchdog',lambda:merge_state(live_path(date),{
                 'status':'failed_incomplete','error':'No completion by 13:40 health check',
-                'watchdog_at':probe.iso()}))
+                'watchdog_at':probe.iso()},expected_owner=owner))
     attempt('save_health',lambda:merge_state('state/health/'+date+'.json',{
         **summary,'monitor_errors':errors.copy()}))
     checkpoint()
@@ -466,18 +569,30 @@ def run(mode, output):
     started = os.getenv('RUNNER_STARTED_AT') or probe.iso()
     if mode == 'live':
         record,_ = read_state(live_path(date))
-        if skip_existing(record):
+        if skip_existing(record) and (claim_safety.market_evidence(record) or record.get('capture_blocked')):
             (output/'skipped.json').write_text(json.dumps({'status':'skipped_existing_capture','prior_run':record.get('run_id')}))
             print('Skipped: existing capture is immutable for this date.',flush=True)
             return 0
-        # All live jobs share workflow concurrency; backups cannot run alongside it.
-        if datetime.fromisoformat(started).astimezone(probe.TZ) > probe.target(date,'13:24:45'):
-            merge_state(live_path(date),{'trade_date':date,'status':'failed_late_start',
+        schedule_run=None
+        if os.getenv('GITHUB_EVENT_NAME')=='schedule':
+            try:
+                schedule_run=api('actions/runs/'+str(int(run_id)))
+                if (str(schedule_run.get('id'))!=run_id or schedule_run.get('path')!=claim_safety.WORKFLOW or
+                        schedule_run.get('head_branch')!='main' or schedule_run.get('event')!='schedule'):
+                    schedule_run=None
+            except Exception:schedule_run=None
+        admission=live_admission(started,schedule_run)
+        (output/'claim_admission.json').write_text(json.dumps(admission,indent=2))
+        if not admission['allowed']:
+            # Rejected early/stale schedules never reserve or mutate today's state.
+            if admission['reason']=='AFTER_CAPTURE_START_DEADLINE' and not skip_existing(record):
+                merge_state(live_path(date),{'trade_date':date,'status':'failed_late_start',
                 'phase':'failed_late_start','runner_started_at':started,'run_id':run_id,
-                'python_started_at':probe.iso(),'error':'Started after 13:24:45; no backfill permitted',
+                'python_started_at':probe.iso(),'error':'Ready after 13:24:45; no backfill permitted',
                 'artifact':'mis-probe-'+run_id})
-            publish()
-            (output/'run_summary.json').write_text(json.dumps({'status':'failed_late_start','runner_started_at':started}))
+                publish()
+            (output/'run_summary.json').write_text(json.dumps({'status':'failed_late_start' if admission['reason']=='AFTER_CAPTURE_START_DEADLINE' else 'rejected_live_window',
+                'admission':admission,'run_id':run_id,'runner_started_at':started,'mis_requests':0,'capture_claimed':False}))
             probe.package(output,date)
             return 2
         try:
@@ -490,7 +605,8 @@ def run(mode, output):
         claimed,prior,_=claim_capture(live_path(date),{'trade_date':date,'status':'running','phase':'starting',
             'run_id':run_id,'runner_started_at':started,'python_started_at':probe.iso(),
             'artifact':'mis-probe-'+run_id,'error':None,'finished_at':None,
-            'snapshots':{},'official_validation':'unverified'})
+            'snapshots':{},'official_validation':'unverified'},
+            recovery={'started':started,'schedule_run':schedule_run,'output':output})
         if not claimed:
             (output/'skipped.json').write_text(json.dumps({'status':'skipped_existing_capture','prior_run':prior.get('run_id')}))
             return 0
