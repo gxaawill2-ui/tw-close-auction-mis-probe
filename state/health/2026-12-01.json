@@ -1,7 +1,7 @@
 {
   "trade_date": "2026-12-01",
-  "checked_at": "2026-12-01T01:24:23.182062+08:00",
-  "state": "RUNNER_ARMED_MIS_PENDING",
+  "checked_at": "2026-12-01T19:34:53.913736+08:00",
+  "state": "ORPHAN_CLAIM_BLOCKING_BACKUPS",
   "is_trading_day": true,
   "trigger_status": "RUN_CREATED_BY_1302",
   "primary_check_deadline": "2026-12-01T13:02:00+08:00",
@@ -9,16 +9,37 @@
     {
       "run_id": "46465679880",
       "created_at": "2026-12-01T00:46:11+08:00",
-      "status": "in_progress",
-      "conclusion": null,
+      "status": "completed",
+      "conclusion": "cancelled",
       "event": "schedule"
     },
     {
       "run_id": "46466294886",
       "created_at": "2026-12-01T00:49:24+08:00",
-      "status": "pending",
-      "conclusion": null,
+      "status": "completed",
+      "conclusion": "success",
       "event": "schedule"
+    },
+    {
+      "run_id": "46579839910",
+      "created_at": "2026-12-01T13:00:37+08:00",
+      "status": "completed",
+      "conclusion": "success",
+      "event": "workflow_dispatch"
+    },
+    {
+      "run_id": "46580997463",
+      "created_at": "2026-12-01T13:10:21+08:00",
+      "status": "completed",
+      "conclusion": "success",
+      "event": "workflow_dispatch"
+    },
+    {
+      "run_id": "46581948430",
+      "created_at": "2026-12-01T13:18:11+08:00",
+      "status": "completed",
+      "conclusion": "success",
+      "event": "workflow_dispatch"
     }
   ],
   "capture_status": "running",
@@ -28,5 +49,9 @@
   "no_backfill": true,
   "limitations": "Run creation is not runner start; external HTTP/token status requires provider history. Native health schedule can itself be delayed.",
   "monitor_errors": [],
-  "updated_at": "2026-12-01T01:24:24.327+08:00"
+  "updated_at": "2026-12-01T19:34:57.243+08:00",
+  "claim_owner_run_id": "46465679880",
+  "owner_terminal_verified": true,
+  "orphan_claim": true,
+  "backup_runs_observed": true
 }
