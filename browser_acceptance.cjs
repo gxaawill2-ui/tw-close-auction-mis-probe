@@ -308,7 +308,9 @@ async function main(){
  }
  // Run the new incident UI scenarios in the existing browser CI as well.
  const claimCheck=await require('node:util').promisify(require('node:child_process').execFile)(process.execPath,['browser_claim_acceptance.cjs'],{env:process.env});
- console.log(claimCheck.stdout.trim());
+ const claimSummary=JSON.parse(claimCheck.stdout.trim());
+ assert.equal(claimSummary.result,'PASS');assert.equal(claimSummary.checks,8);
+ console.log(JSON.stringify({claim_browser_checks:claimSummary.checks,result:claimSummary.result}));
  fs.writeFileSync(path.join(OUT,'acceptance.json'),JSON.stringify({verified_at:new Date().toISOString(),commit_sha:process.env.GITHUB_SHA,checks},null,2));
  console.log(JSON.stringify({result:'PASS',checks:checks.length},null,2));
 }
