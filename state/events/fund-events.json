@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "timezone": "Asia/Taipei",
-  "generated_at": "2026-12-02T00:07:19+08:00",
+  "generated_at": "2026-12-02T08:37:39+08:00",
   "method_version": "observation-priority-v1",
   "coverage_status": "PARTIAL",
   "fund_events": [
@@ -51,7 +51,7 @@
         "https://www.yuantaetfs.com/tradeInfo/pcf/0056"
       ],
       "information_available_as_of": "2026-12-02T00:07:19+08:00",
-      "rating_generated_at": "2026-12-02T00:07:19+08:00",
+      "rating_generated_at": "2026-12-02T08:37:39+08:00",
       "first_rated_at": "2026-10-10T07:50:47.811603+08:00",
       "last_updated_at": "2026-12-02T00:07:19+08:00",
       "model_available_since": "2026-10-10T07:46:14+08:00",
@@ -2407,7 +2407,7 @@
         "https://openapi.twse.com.tw/v1/opendata/t187ap47_L"
       ],
       "information_available_as_of": "2026-10-10T07:50:47.811603+08:00",
-      "rating_generated_at": "2026-12-02T00:07:19+08:00",
+      "rating_generated_at": "2026-12-02T08:37:39+08:00",
       "first_rated_at": "2026-10-10T07:50:47.811603+08:00",
       "last_updated_at": "2026-10-10T07:50:47.811603+08:00",
       "model_available_since": "2026-10-10T07:46:14+08:00",
@@ -2494,7 +2494,7 @@
         "https://openapi.twse.com.tw/v1/opendata/t187ap47_L"
       ],
       "information_available_as_of": "2026-10-10T07:50:47.811603+08:00",
-      "rating_generated_at": "2026-12-02T00:07:19+08:00",
+      "rating_generated_at": "2026-12-02T08:37:39+08:00",
       "first_rated_at": "2026-10-10T07:50:47.811603+08:00",
       "last_updated_at": "2026-10-10T07:50:47.811603+08:00",
       "model_available_since": "2026-10-10T07:46:14+08:00",
@@ -2581,7 +2581,7 @@
         "https://openapi.twse.com.tw/v1/opendata/t187ap47_L"
       ],
       "information_available_as_of": "2026-10-10T07:50:47.811603+08:00",
-      "rating_generated_at": "2026-12-02T00:07:19+08:00",
+      "rating_generated_at": "2026-12-02T08:37:39+08:00",
       "first_rated_at": "2026-10-10T07:50:47.811603+08:00",
       "last_updated_at": "2026-10-10T07:50:47.811603+08:00",
       "model_available_since": "2026-10-10T07:46:14+08:00",
@@ -2668,7 +2668,7 @@
         "https://openapi.twse.com.tw/v1/opendata/t187ap47_L"
       ],
       "information_available_as_of": "2026-10-10T07:50:47.811603+08:00",
-      "rating_generated_at": "2026-12-02T00:07:19+08:00",
+      "rating_generated_at": "2026-12-02T08:37:39+08:00",
       "first_rated_at": "2026-10-10T07:50:47.811603+08:00",
       "last_updated_at": "2026-10-10T07:50:47.811603+08:00",
       "model_available_since": "2026-10-10T07:46:14+08:00",
@@ -2755,7 +2755,7 @@
         "https://openapi.twse.com.tw/v1/opendata/t187ap47_L"
       ],
       "information_available_as_of": "2026-10-10T07:50:47.811603+08:00",
-      "rating_generated_at": "2026-12-02T00:07:19+08:00",
+      "rating_generated_at": "2026-12-02T08:37:39+08:00",
       "first_rated_at": "2026-10-10T07:50:47.811603+08:00",
       "last_updated_at": "2026-10-10T07:50:47.811603+08:00",
       "model_available_since": "2026-10-10T07:46:14+08:00",
@@ -2842,7 +2842,7 @@
         "https://openapi.twse.com.tw/v1/opendata/t187ap47_L"
       ],
       "information_available_as_of": "2026-10-10T07:50:47.811603+08:00",
-      "rating_generated_at": "2026-12-02T00:07:19+08:00",
+      "rating_generated_at": "2026-12-02T08:37:39+08:00",
       "first_rated_at": "2026-10-10T07:50:47.811603+08:00",
       "last_updated_at": "2026-10-10T07:50:47.811603+08:00",
       "model_available_since": "2026-10-10T07:46:14+08:00",
@@ -2929,7 +2929,7 @@
         "https://openapi.twse.com.tw/v1/opendata/t187ap47_L"
       ],
       "information_available_as_of": "2026-10-10T07:50:47.811603+08:00",
-      "rating_generated_at": "2026-12-02T00:07:19+08:00",
+      "rating_generated_at": "2026-12-02T08:37:39+08:00",
       "first_rated_at": "2026-10-10T07:50:47.811603+08:00",
       "last_updated_at": "2026-10-10T07:50:47.811603+08:00",
       "model_available_since": "2026-10-10T07:46:14+08:00",
@@ -3029,7 +3029,7 @@
         "https://www.yuantaetfs.com/tradeInfo/pcf/0050"
       ],
       "information_available_as_of": "2026-12-02T00:07:19+08:00",
-      "rating_generated_at": "2026-12-02T00:07:19+08:00",
+      "rating_generated_at": "2026-12-02T08:37:39+08:00",
       "first_rated_at": "2026-10-10T07:50:47.811603+08:00",
       "last_updated_at": "2026-12-02T00:07:19+08:00",
       "model_available_since": "2026-10-10T07:46:14+08:00",
@@ -5398,7 +5398,7 @@
         "https://www.yuantaetfs.com/tradeInfo/pcf/0051"
       ],
       "information_available_as_of": "2026-12-02T00:07:19+08:00",
-      "rating_generated_at": "2026-12-02T00:07:19+08:00",
+      "rating_generated_at": "2026-12-02T08:37:39+08:00",
       "first_rated_at": "2026-10-10T07:50:47.811603+08:00",
       "last_updated_at": "2026-12-02T00:07:19+08:00",
       "model_available_since": "2026-10-10T07:46:14+08:00",
@@ -7754,7 +7754,7 @@
         "https://openapi.twse.com.tw/v1/opendata/t187ap47_L"
       ],
       "information_available_as_of": "2026-10-10T07:50:47.811603+08:00",
-      "rating_generated_at": "2026-12-02T00:07:19+08:00",
+      "rating_generated_at": "2026-12-02T08:37:39+08:00",
       "first_rated_at": "2026-10-10T07:50:47.811603+08:00",
       "last_updated_at": "2026-10-10T07:50:47.811603+08:00",
       "model_available_since": "2026-10-10T07:46:14+08:00",
@@ -7841,7 +7841,7 @@
         "https://openapi.twse.com.tw/v1/opendata/t187ap47_L"
       ],
       "information_available_as_of": "2026-10-10T07:50:47.811603+08:00",
-      "rating_generated_at": "2026-12-02T00:07:19+08:00",
+      "rating_generated_at": "2026-12-02T08:37:39+08:00",
       "first_rated_at": "2026-10-10T07:50:47.811603+08:00",
       "last_updated_at": "2026-10-10T07:50:47.811603+08:00",
       "model_available_since": "2026-10-10T07:46:14+08:00",
@@ -7928,7 +7928,7 @@
         "https://openapi.twse.com.tw/v1/opendata/t187ap47_L"
       ],
       "information_available_as_of": "2026-10-10T07:50:47.811603+08:00",
-      "rating_generated_at": "2026-12-02T00:07:19+08:00",
+      "rating_generated_at": "2026-12-02T08:37:39+08:00",
       "first_rated_at": "2026-10-10T07:50:47.811603+08:00",
       "last_updated_at": "2026-10-10T07:50:47.811603+08:00",
       "model_available_since": "2026-10-10T07:46:14+08:00",
@@ -8015,7 +8015,7 @@
         "https://openapi.twse.com.tw/v1/opendata/t187ap47_L"
       ],
       "information_available_as_of": "2026-10-10T07:50:47.811603+08:00",
-      "rating_generated_at": "2026-12-02T00:07:19+08:00",
+      "rating_generated_at": "2026-12-02T08:37:39+08:00",
       "first_rated_at": "2026-10-10T07:50:47.811603+08:00",
       "last_updated_at": "2026-10-10T07:50:47.811603+08:00",
       "model_available_since": "2026-10-10T07:46:14+08:00",
@@ -8102,7 +8102,7 @@
         "https://openapi.twse.com.tw/v1/opendata/t187ap47_L"
       ],
       "information_available_as_of": "2026-10-10T07:50:47.811603+08:00",
-      "rating_generated_at": "2026-12-02T00:07:19+08:00",
+      "rating_generated_at": "2026-12-02T08:37:39+08:00",
       "first_rated_at": "2026-10-10T07:50:47.811603+08:00",
       "last_updated_at": "2026-10-10T07:50:47.811603+08:00",
       "model_available_since": "2026-10-10T07:46:14+08:00",
@@ -8157,6 +8157,84 @@
       }
     },
     {
+      "fund_event_id": "bb9ab6e9a002a3b826a6",
+      "event_id": "c317510feb7583db925b",
+      "event_name": "MSCI®臺灣指數 · 2026-12",
+      "fund_code": "0057",
+      "fund_name": "富邦摩台",
+      "fund_type": "國內成分證券指數股票型基金",
+      "management_type": "PASSIVE",
+      "index_name": "MSCI®臺灣指數",
+      "announcement_date": null,
+      "effective_date": "2026-12-01",
+      "closing_impact_date": null,
+      "implementation_window": null,
+      "close_date_status": "DATE_UNVERIFIED",
+      "importance_level": "DATA_INSUFFICIENT",
+      "importance_score": null,
+      "importance_reason": [
+        "缺少可核實、具日期的官方新台幣基金淨資產。"
+      ],
+      "importance_method_version": "observation-priority-v1",
+      "importance_confidence": "DATA_INSUFFICIENT",
+      "importance_evidence": [],
+      "fund_aum": null,
+      "aum_as_of": null,
+      "affected_stock_count": 6,
+      "affected_weight_change": null,
+      "estimated_exposure_change": null,
+      "expected_execution_pattern": "UNKNOWN",
+      "source_urls": [
+        "https://www.yuantaetfs.com/product/detail/006203/Basic_information",
+        "https://openapi.twse.com.tw/v1/opendata/t187ap47_L"
+      ],
+      "information_available_as_of": "2026-12-02T08:37:39+08:00",
+      "rating_generated_at": "2026-12-02T08:37:39+08:00",
+      "first_rated_at": "2026-12-02T08:37:39+08:00",
+      "last_updated_at": "2026-12-02T08:37:39+08:00",
+      "model_available_since": "2026-10-10T07:46:14+08:00",
+      "rating_history": []
+    },
+    {
+      "fund_event_id": "658d602b4798941d1cc7",
+      "event_id": "c317510feb7583db925b",
+      "event_name": "MSCI®臺灣指數 · 2026-12",
+      "fund_code": "006203",
+      "fund_name": "元大MSCI台灣",
+      "fund_type": "國內成分證券指數股票型基金",
+      "management_type": "PASSIVE",
+      "index_name": "MSCI®臺灣指數",
+      "announcement_date": null,
+      "effective_date": "2026-12-01",
+      "closing_impact_date": null,
+      "implementation_window": null,
+      "close_date_status": "DATE_UNVERIFIED",
+      "importance_level": "DATA_INSUFFICIENT",
+      "importance_score": null,
+      "importance_reason": [
+        "缺少可核實、具日期的官方新台幣基金淨資產。"
+      ],
+      "importance_method_version": "observation-priority-v1",
+      "importance_confidence": "DATA_INSUFFICIENT",
+      "importance_evidence": [],
+      "fund_aum": null,
+      "aum_as_of": null,
+      "affected_stock_count": 6,
+      "affected_weight_change": null,
+      "estimated_exposure_change": null,
+      "expected_execution_pattern": "UNKNOWN",
+      "source_urls": [
+        "https://www.yuantaetfs.com/product/detail/006203/Basic_information",
+        "https://openapi.twse.com.tw/v1/opendata/t187ap47_L"
+      ],
+      "information_available_as_of": "2026-12-02T08:37:39+08:00",
+      "rating_generated_at": "2026-12-02T08:37:39+08:00",
+      "first_rated_at": "2026-12-02T08:37:39+08:00",
+      "last_updated_at": "2026-12-02T08:37:39+08:00",
+      "model_available_since": "2026-10-10T07:46:14+08:00",
+      "rating_history": []
+    },
+    {
       "fund_event_id": "1f43b8d1b4266478cd81",
       "event_id": "aa933d96e5db1386316c",
       "event_name": "FTSE TWSE Taiwan 50 Index · 2026-12",
@@ -8205,7 +8283,7 @@
         "https://www.yuantaetfs.com/tradeInfo/pcf/0050"
       ],
       "information_available_as_of": "2026-12-02T00:07:19+08:00",
-      "rating_generated_at": "2026-12-02T00:07:19+08:00",
+      "rating_generated_at": "2026-12-02T08:37:39+08:00",
       "first_rated_at": "2026-10-10T07:50:47.811603+08:00",
       "last_updated_at": "2026-12-02T00:07:19+08:00",
       "model_available_since": "2026-10-10T07:46:14+08:00",
@@ -10691,7 +10769,7 @@
         "https://www.yuantaetfs.com/tradeInfo/pcf/0051"
       ],
       "information_available_as_of": "2026-12-02T00:07:19+08:00",
-      "rating_generated_at": "2026-12-02T00:07:19+08:00",
+      "rating_generated_at": "2026-12-02T08:37:39+08:00",
       "first_rated_at": "2026-10-10T07:50:47.811603+08:00",
       "last_updated_at": "2026-12-02T00:07:19+08:00",
       "model_available_since": "2026-10-10T07:46:14+08:00",
@@ -13161,7 +13239,7 @@
         "https://openapi.twse.com.tw/v1/opendata/t187ap47_L"
       ],
       "information_available_as_of": "2026-10-10T07:50:47.811603+08:00",
-      "rating_generated_at": "2026-12-02T00:07:19+08:00",
+      "rating_generated_at": "2026-12-02T08:37:39+08:00",
       "first_rated_at": "2026-10-10T07:50:47.811603+08:00",
       "last_updated_at": "2026-10-10T07:50:47.811603+08:00",
       "model_available_since": "2026-10-10T07:46:14+08:00",
@@ -13276,7 +13354,7 @@
         "https://www.yuantaetfs.com/tradeInfo/pcf/0056"
       ],
       "information_available_as_of": "2026-12-02T00:07:19+08:00",
-      "rating_generated_at": "2026-12-02T00:07:19+08:00",
+      "rating_generated_at": "2026-12-02T08:37:39+08:00",
       "first_rated_at": "2026-10-10T07:50:47.811603+08:00",
       "last_updated_at": "2026-12-02T00:07:19+08:00",
       "model_available_since": "2026-10-10T07:46:14+08:00",
@@ -16186,7 +16264,7 @@
     "HIGH": 1,
     "MEDIUM": 2,
     "LOW": 0,
-    "DATA_INSUFFICIENT": 16
+    "DATA_INSUFFICIENT": 18
   },
   "note": "重要程度與日期可信程度分離。PROVISIONAL僅研究優先順序，非成交量預測；同日事件不能當成獨立交易日樣本。"
 }
