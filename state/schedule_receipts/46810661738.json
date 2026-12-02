@@ -1,0 +1,11 @@
+{
+  "event": "schedule",
+  "cron": "",
+  "declared_source": "manual",
+  "source_verified": false,
+  "mode": null,
+  "run_id": "46810661738",
+  "runner_started_at": "2026-12-02T12:33:11.684+08:00",
+  "received_at": "2026-12-02T12:33:11.684+08:00",
+  "updated_at": "2026-12-02T12:33:11.848+08:00"
+}
