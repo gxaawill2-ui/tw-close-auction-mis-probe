@@ -1,8 +1,8 @@
 {
   "trade_date": "2026-12-02",
-  "checked_at": "2026-12-02T12:33:15.461+08:00",
-  "run_id": "46810661738",
-  "status": "PENDING_NO_CAPTURE",
+  "checked_at": "2026-12-02T14:50:30.861+08:00",
+  "run_id": "46827768142",
+  "status": "PENDING",
   "publication_observations": [
     {
       "checked_at": "2026-12-02T11:40:46.364+08:00",
@@ -13,8 +13,116 @@
       "checked_at": "2026-12-02T12:33:15.461+08:00",
       "status": "PENDING_NO_CAPTURE",
       "sources": []
+    },
+    {
+      "checked_at": "2026-12-02T14:50:30.861+08:00",
+      "status": "PENDING",
+      "sources": [
+        {
+          "ex": "tse",
+          "url": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20261202&type=ALLBUT0999&response=json",
+          "checked_at": "2026-12-02T14:50:34.164+08:00",
+          "http_status": 200,
+          "status": "AVAILABLE_SAME_DATE",
+          "row_count": 1396,
+          "response_date": "20261202"
+        },
+        {
+          "ex": "otc",
+          "url": "https://www.tpex.org.tw/www/zh-tw/afterTrading/dailyQuotes?date=2026%2F12%2F02&response=json",
+          "checked_at": "2026-12-02T14:50:35.794+08:00",
+          "http_status": 200,
+          "status": "PENDING_EMPTY_TABLE",
+          "row_count": 0,
+          "response_date": "20261202"
+        }
+      ]
     }
   ],
   "publication_timing_note": "Only observed checks bound availability; exact release time is not assumed.",
-  "updated_at": "2026-12-02T12:33:15.884+08:00"
+  "updated_at": "2026-12-02T14:50:40.925+08:00",
+  "source_capture_run_id": "46813954095",
+  "source_capture_artifact_id": 15574511271,
+  "official_validation": "PENDING",
+  "matches": 1082,
+  "mismatches": 1,
+  "unavailable": 903,
+  "official_sources": [
+    {
+      "ex": "tse",
+      "url": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20261202&type=ALLBUT0999&response=json",
+      "checked_at": "2026-12-02T14:50:34.164+08:00",
+      "http_status": 200,
+      "status": "AVAILABLE_SAME_DATE",
+      "row_count": 1396,
+      "response_date": "20261202"
+    },
+    {
+      "ex": "otc",
+      "url": "https://www.tpex.org.tw/www/zh-tw/afterTrading/dailyQuotes?date=2026%2F12%2F02&response=json",
+      "checked_at": "2026-12-02T14:50:35.794+08:00",
+      "http_status": 200,
+      "status": "PENDING_EMPTY_TABLE",
+      "row_count": 0,
+      "response_date": "20261202"
+    }
+  ],
+  "freshness": {
+    "p_before_validated_count": 0,
+    "p_close_validated_count": 0,
+    "both_validated_count": 0
+  },
+  "convergence": {
+    "version": "DUAL_SNAPSHOT_RESEARCH_V1",
+    "status": "RESEARCH_ONLY",
+    "universe_count": 1986,
+    "p_before_converged_count": 1956,
+    "p_close_converged_count": 1902,
+    "both_converged_count": 1901,
+    "unknown_count": 85,
+    "stale_batch_count": 1,
+    "server_regression_response_count": 0,
+    "targeted_retry_count": 7,
+    "targeted_http_attempt_count": 7,
+    "true_delayed_close_candidate_count": 0,
+    "delayed_transition_candidate_count": 5,
+    "no_closing_new_trade_count": 288,
+    "research_calculable_count": 1955,
+    "p_before_validated_count": 0,
+    "p_close_validated_count": 0,
+    "both_validated_count": 0,
+    "p_before_original_AB_converged_count": 911,
+    "p_before_recovered_by_targeted_retry_count": 285,
+    "p_close_original_AB_converged_count": 1902,
+    "p_close_recovered_by_targeted_retry_count": 0,
+    "stale_response_count": 1,
+    "p_before_original_AB_with_retry_converged_count": 911,
+    "p_before_ABC_converged_count": 911,
+    "p_before_AB_converged_count": 0,
+    "p_before_AC_converged_count": 692,
+    "p_before_BC_converged_count": 68,
+    "p_before_unresolved_count": 30,
+    "p_before_unresolved_tse_count": 3,
+    "p_before_unresolved_otc_count": 27,
+    "research_close_AB_converged_count": 1902,
+    "research_close_AC_converged_count": 0,
+    "research_close_BC_converged_count": 55,
+    "research_close_A_1330_fresh_candidate_count": 0,
+    "research_close_TARGETED_converged_count": 0,
+    "research_close_delayed_close_candidate_count": 0,
+    "research_close_unresolved_count": 29,
+    "validated": false,
+    "research_candidate_count": 19
+  },
+  "candidate_status": "RESEARCH_ONLY",
+  "candidate_count": 19,
+  "artifact": "mis-validation-46827768142",
+  "candidate_publication": {
+    "status": "PUBLISHED",
+    "idempotent": false,
+    "path": "state/candidates/2026-12-02.json",
+    "revision": 1,
+    "published_at": "2026-12-02T13:34:28.144+08:00",
+    "commit_sha": "ff3adf36059c90e37f21db98c03b2498e2062bf2"
+  }
 }
