@@ -1,0 +1,29 @@
+{
+  "trade_date": "2026-12-03",
+  "checked_at": "2026-12-03T11:26:02.909687+08:00",
+  "state": "WORKFLOW_FINISHED_WITHOUT_CAPTURE_STATE",
+  "is_trading_day": true,
+  "trigger_status": "WAITING_FOR_1302",
+  "primary_check_deadline": "2026-12-03T13:02:00+08:00",
+  "live_runs": [
+    {
+      "run_id": "47025665064",
+      "created_at": "2026-12-03T11:11:04+08:00",
+      "status": "completed",
+      "conclusion": "failure",
+      "event": "schedule"
+    }
+  ],
+  "capture_status": null,
+  "publication_status": "NOT_PUBLISHED",
+  "candidate_count": null,
+  "claim_owner_run_id": null,
+  "owner_terminal_verified": false,
+  "orphan_claim": false,
+  "backup_runs_observed": false,
+  "mis_requests": 0,
+  "no_backfill": true,
+  "limitations": "Run creation is not runner start; external HTTP/token status requires provider history. Native health schedule can itself be delayed.",
+  "monitor_errors": [],
+  "updated_at": "2026-12-03T11:26:03.792+08:00"
+}
