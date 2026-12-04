@@ -3,9 +3,9 @@
   "cron": "",
   "declared_source": "manual",
   "source_verified": false,
-  "mode": "live",
-  "run_id": "47272856072",
-  "runner_started_at": "2026-12-04T13:34:47.145+08:00",
-  "received_at": "2026-12-04T13:35:30.092+08:00",
-  "updated_at": "2026-12-04T13:35:31.618+08:00"
+  "mode": null,
+  "run_id": "47284431690",
+  "runner_started_at": "2026-12-04T14:50:24.135+08:00",
+  "received_at": "2026-12-04T14:50:24.135+08:00",
+  "updated_at": "2026-12-04T14:50:25.708+08:00"
 }
