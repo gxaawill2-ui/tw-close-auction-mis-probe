@@ -1,0 +1,15 @@
+{
+  "trade_date": "2026-12-05",
+  "checked_at": "2026-12-05T02:27:26.624+08:00",
+  "run_id": "47397870268",
+  "status": "PENDING_NO_CAPTURE",
+  "publication_observations": [
+    {
+      "checked_at": "2026-12-05T02:27:26.624+08:00",
+      "status": "PENDING_NO_CAPTURE",
+      "sources": []
+    }
+  ],
+  "publication_timing_note": "Only observed checks bound availability; exact release time is not assumed.",
+  "updated_at": "2026-12-05T02:27:27.212+08:00"
+}
