@@ -1,10 +1,10 @@
 {
-  "last_attempt_at": "2026-12-03T16:53:58.957621+08:00",
+  "last_attempt_at": "2026-12-04T15:05:33.520828+08:00",
   "result": "SUCCESS",
   "error_class": null,
-  "trade_date": "2026-12-03",
+  "trade_date": "2026-12-04",
   "scope_status": "PARTIAL_SAVED_MIS; DENOMINATOR_SCOPE_UNVERIFIED",
-  "last_successful_attempt_at": "2026-12-03T16:53:58.957621+08:00",
+  "last_successful_attempt_at": "2026-12-04T15:05:33.520828+08:00",
   "last_failed_attempt_at": "2026-12-02T12:15:50.460158+08:00",
   "note": "Retrieval success is separate from complete same-scope data; no MIS requests are made."
 }
