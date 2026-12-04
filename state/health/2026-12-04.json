@@ -1,7 +1,7 @@
 {
   "trade_date": "2026-12-04",
-  "checked_at": "2026-12-04T12:57:32.790908+08:00",
-  "state": "RUNNER_ARMED_MIS_PENDING",
+  "checked_at": "2026-12-04T14:19:31.002644+08:00",
+  "state": "PUBLISHED_CANDIDATES",
   "is_trading_day": true,
   "trigger_status": "RUN_CREATED_BY_1302",
   "primary_check_deadline": "2026-12-04T13:02:00+08:00",
@@ -9,14 +9,49 @@
     {
       "run_id": "47269451684",
       "created_at": "2026-12-04T12:50:11+08:00",
-      "status": "in_progress",
-      "conclusion": null,
+      "status": "completed",
+      "conclusion": "success",
+      "event": "schedule"
+    },
+    {
+      "run_id": "47270671461",
+      "created_at": "2026-12-04T13:00:39+08:00",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "event": "workflow_dispatch"
+    },
+    {
+      "run_id": "47271874997",
+      "created_at": "2026-12-04T13:10:22+08:00",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "event": "workflow_dispatch"
+    },
+    {
+      "run_id": "47272856072",
+      "created_at": "2026-12-04T13:18:10+08:00",
+      "status": "completed",
+      "conclusion": "success",
+      "event": "workflow_dispatch"
+    },
+    {
+      "run_id": "47276829197",
+      "created_at": "2026-12-04T13:50:36+08:00",
+      "status": "completed",
+      "conclusion": "success",
+      "event": "schedule"
+    },
+    {
+      "run_id": "47277089271",
+      "created_at": "2026-12-04T13:52:46+08:00",
+      "status": "completed",
+      "conclusion": "success",
       "event": "schedule"
     }
   ],
-  "capture_status": "running",
-  "publication_status": "NOT_PUBLISHED",
-  "candidate_count": null,
+  "capture_status": "CAPTURE_PARTIAL",
+  "publication_status": "PUBLISHED",
+  "candidate_count": 16,
   "claim_owner_run_id": "47269451684",
   "owner_terminal_verified": false,
   "orphan_claim": false,
@@ -25,5 +60,5 @@
   "no_backfill": true,
   "limitations": "Run creation is not runner start; external HTTP/token status requires provider history. Native health schedule can itself be delayed.",
   "monitor_errors": [],
-  "updated_at": "2026-12-04T12:57:34.064+08:00"
+  "updated_at": "2026-12-04T14:19:33.002+08:00"
 }
