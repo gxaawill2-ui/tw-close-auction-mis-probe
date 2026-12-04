@@ -1,7 +1,7 @@
 {
   "trade_date": "2026-12-04",
   "status": "running",
-  "phase": "pre_reference_C",
+  "phase": "close_probe_research",
   "run_id": "47269451684",
   "runner_started_at": "2026-12-04T12:50:17.405+08:00",
   "python_started_at": "2026-12-04T12:50:57.678+08:00",
@@ -13,7 +13,7 @@
   "capture_claimed": true,
   "capture_owner_run_id": "47269451684",
   "claimed_at": "2026-12-04T12:50:57.891+08:00",
-  "updated_at": "2026-12-04T13:28:39.435+08:00",
+  "updated_at": "2026-12-04T13:29:50.395+08:00",
   "preclose_captured": true,
   "universe_count": 1985,
   "reference_progress": {
@@ -30,6 +30,13 @@
       "received_at": "2026-12-04T13:28:39.111+08:00",
       "returned_count": 1735,
       "missing_count": 250
+    },
+    "pre_reference_C": {
+      "status": "captured",
+      "requested_at": "2026-12-04T13:29:00.115+08:00",
+      "received_at": "2026-12-04T13:29:04.770+08:00",
+      "returned_count": 1985,
+      "missing_count": 0
     }
   }
 }
