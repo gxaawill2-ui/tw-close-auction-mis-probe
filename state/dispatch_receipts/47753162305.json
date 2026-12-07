@@ -1,0 +1,11 @@
+{
+  "event": "workflow_dispatch",
+  "cron": "",
+  "declared_source": "manual",
+  "source_verified": false,
+  "mode": "live",
+  "run_id": "47753162305",
+  "runner_started_at": "2026-12-07T13:00:44.649+08:00",
+  "received_at": "2026-12-07T13:01:17.544+08:00",
+  "updated_at": "2026-12-07T13:01:17.810+08:00"
+}
