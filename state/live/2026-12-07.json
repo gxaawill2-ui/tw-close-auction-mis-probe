@@ -1,7 +1,7 @@
 {
   "trade_date": "2026-12-07",
   "status": "running",
-  "phase": "close_reference_B",
+  "phase": "close_reference_C",
   "run_id": "47753162305",
   "runner_started_at": "2026-12-07T13:00:44.649+08:00",
   "python_started_at": "2026-12-07T13:01:27.172+08:00",
@@ -13,7 +13,7 @@
   "capture_claimed": true,
   "capture_owner_run_id": "47753162305",
   "claimed_at": "2026-12-07T13:01:27.425+08:00",
-  "updated_at": "2026-12-07T13:33:21.010+08:00",
+  "updated_at": "2026-12-07T13:34:09.837+08:00",
   "preclose_captured": true,
   "universe_count": 1985,
   "reference_progress": {
@@ -42,6 +42,13 @@
       "status": "partial",
       "requested_at": "2026-12-07T13:32:31.172+08:00",
       "received_at": "2026-12-07T13:33:20.511+08:00",
+      "returned_count": 0,
+      "missing_count": 1985
+    },
+    "close_reference_B": {
+      "status": "partial",
+      "requested_at": "2026-12-07T13:33:21.566+08:00",
+      "received_at": "2026-12-07T13:34:09.312+08:00",
       "returned_count": 0,
       "missing_count": 1985
     }
