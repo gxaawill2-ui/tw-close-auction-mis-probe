@@ -1,11 +1,11 @@
 {
   "event": "schedule",
-  "cron": "12,17,22 5 * * 1-5",
+  "cron": "40,50 5 * * 1-5",
   "declared_source": "manual",
   "source_verified": false,
-  "mode": "live",
-  "run_id": "48379045014",
-  "runner_started_at": "2026-12-10T02:52:23.174+08:00",
-  "received_at": "2026-12-10T02:53:07.076+08:00",
-  "updated_at": "2026-12-10T02:53:10.150+08:00"
+  "mode": null,
+  "run_id": "48385497875",
+  "runner_started_at": "2026-12-10T03:24:29.785+08:00",
+  "received_at": "2026-12-10T03:24:34.104+08:00",
+  "updated_at": "2026-12-10T03:24:38.496+08:00"
 }
