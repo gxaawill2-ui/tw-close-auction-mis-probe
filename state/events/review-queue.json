@@ -1468,5 +1468,11 @@
     "sha256": "d2e1826859f5b1970f193fe162ea805298fbfccd7d01d19227a9897a7ad5d0f5",
     "status": "ISSUER_NOTICE_REQUIRES_DATE_REVIEW",
     "seen_at": "2026-12-09T05:29:33+08:00"
+  },
+  {
+    "url": "https://www.capitalfund.com.tw/etf/product/detail/195",
+    "sha256": "53622304c68a1bec36042174488eed48fd736fa9601e78ec52116b3b9ce9008f",
+    "status": "ISSUER_NOTICE_REQUIRES_DATE_REVIEW",
+    "seen_at": "2026-12-09T08:37:43+08:00"
   }
 ]
