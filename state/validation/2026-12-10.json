@@ -1,15 +1,20 @@
 {
   "trade_date": "2026-12-10",
-  "checked_at": "2026-12-10T05:48:27.290+08:00",
-  "run_id": "48413222638",
+  "checked_at": "2026-12-10T06:29:43.558+08:00",
+  "run_id": "48420759675",
   "status": "PENDING_NO_CAPTURE",
   "publication_observations": [
     {
       "checked_at": "2026-12-10T05:48:27.290+08:00",
       "status": "PENDING_NO_CAPTURE",
       "sources": []
+    },
+    {
+      "checked_at": "2026-12-10T06:29:43.558+08:00",
+      "status": "PENDING_NO_CAPTURE",
+      "sources": []
     }
   ],
   "publication_timing_note": "Only observed checks bound availability; exact release time is not assumed.",
-  "updated_at": "2026-12-10T05:48:27.729+08:00"
+  "updated_at": "2026-12-10T06:29:44.181+08:00"
 }
