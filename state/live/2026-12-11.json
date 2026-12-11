@@ -1,7 +1,7 @@
 {
   "trade_date": "2026-12-11",
   "status": "running",
-  "phase": "waiting_preclose",
+  "phase": "preclose_capture",
   "run_id": "48717450663",
   "runner_started_at": "2026-12-11T13:00:49.277+08:00",
   "python_started_at": "2026-12-11T13:01:38.461+08:00",
@@ -13,7 +13,7 @@
   "capture_claimed": true,
   "capture_owner_run_id": "48717450663",
   "claimed_at": "2026-12-11T13:01:38.598+08:00",
-  "updated_at": "2026-12-11T13:01:55.148+08:00",
+  "updated_at": "2026-12-11T13:24:50.127+08:00",
   "preclose_captured": false,
   "universe_count": 1983
 }
