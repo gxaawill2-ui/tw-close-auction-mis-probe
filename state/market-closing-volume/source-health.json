@@ -1,10 +1,10 @@
 {
-  "last_attempt_at": "2026-12-12T08:22:23.058429+08:00",
+  "last_attempt_at": "2026-12-13T06:59:53.528624+08:00",
   "result": "SUCCESS",
   "error_class": null,
-  "trade_date": "2026-12-12",
+  "trade_date": "2026-12-13",
   "scope_status": "UNVERIFIED",
-  "last_successful_attempt_at": "2026-12-12T08:22:23.058429+08:00",
+  "last_successful_attempt_at": "2026-12-13T06:59:53.528624+08:00",
   "last_failed_attempt_at": "2026-12-11T07:56:14.892069+08:00",
   "note": "Retrieval success is separate from complete same-scope data; no MIS requests are made."
 }
