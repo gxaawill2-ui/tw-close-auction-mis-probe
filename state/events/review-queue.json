@@ -1546,5 +1546,17 @@
     "sha256": "0c7c69245d109d2078bbf90488ec2a2cb4b1bd738291dcea5b138055051dfe6a",
     "status": "ISSUER_NOTICE_REQUIRES_DATE_REVIEW",
     "seen_at": "2026-12-13T08:37:29+08:00"
+  },
+  {
+    "url": "https://www.capitalfund.com.tw/etf/product/detail/195",
+    "sha256": "b06869019036dad8602066f20ea68b0ff67cc395f07fd771c761ed2c3bfda0ae",
+    "status": "ISSUER_NOTICE_REQUIRES_DATE_REVIEW",
+    "seen_at": "2026-12-13T21:30:58+08:00"
+  },
+  {
+    "url": "https://www.fhtrust.com.tw/ETF/etf_detail/ETF21",
+    "sha256": "0aa187cfa161e616160dfc9e49012cca2684565ee8140f24a359d14d1556a5e0",
+    "status": "ISSUER_NOTICE_REQUIRES_DATE_REVIEW",
+    "seen_at": "2026-12-13T21:30:58+08:00"
   }
 ]
