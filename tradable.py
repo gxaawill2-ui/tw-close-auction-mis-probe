@@ -3,6 +3,8 @@ import concurrent.futures
 import html
 import json
 import re
+import time
+from urllib.error import HTTPError
 from datetime import date as Date, timedelta
 from pathlib import Path
 from urllib.parse import urlencode
@@ -61,9 +63,20 @@ def build(trade_date,company,output,get_bytes):
         'tpex_delisted':'https://www.tpex.org.tw/www/zh-tw/company/deListed?'+urlencode({'date':day.year,'reason':-1,'code':'','response':'json'}),
     }
     results={};errors=[];events=[];flags=[];source_log=[]
+    # Only the failed daily TPEx endpoint gets one bounded transport retry.
+    # A response with invalid content/date never qualifies for this retry.
+    retries={}
     def load(pair):
         key,url=pair
-        status,raw=get_bytes(url,25)
+        try:
+            status,raw=get_bytes(url,25)
+        except HTTPError as exc:
+            if key!='tpex_stopped' or exc.code!=525:
+                raise
+            exc.close()
+            retries[key]={'first_http_status':525,'retry_count':1}
+            time.sleep(1)
+            status,raw=get_bytes(url,8)
         (output/f'universe_status_{key}.json').write_bytes(raw)
         data=json.loads(raw.decode('utf-8-sig'))
         if status!=200:raise RuntimeError('HTTP '+str(status))
@@ -76,9 +89,9 @@ def build(trade_date,company,output,get_bytes):
             key,url=pair
             try:
                 _,body=future.result();results[key]=body
-                source_log.append({'key':key,'url':url,'status':'received'})
+                source_log.append({'key':key,'url':url,'status':'received',**retries.get(key,{})})
             except Exception as exc:
-                errors.append({'source':url,'error':str(exc)});source_log.append({'key':key,'url':url,'status':'unavailable'})
+                errors.append({'source':url,'error':str(exc)});source_log.append({'key':key,'url':url,'status':'unavailable',**retries.get(key,{})})
     def process(key,fn):
         if key not in results:return
         try:fn(results[key],urls[key])
@@ -90,7 +103,10 @@ def build(trade_date,company,output,get_bytes):
         for row in table['data']:events.append(event('tse',row[0],'trading_suspended',row[4],None,url,row))
     def tp_stopped(body,url):
         if body.get('date')!=trade_date.replace('-',''):raise ValueError('Wrong TPEx status date')
+        if not body['tables']:raise ValueError('Missing TPEx status table')
         for table in body['tables']:
+            if 'date' in table and parse_date(table['date'])!=day:
+                raise ValueError('Wrong TPEx status table date')
             for values in table['data']:
                 row=dict(zip(table['fields'],values));code=row['證券代號']
                 if row['停止交易']=='Ｙ':

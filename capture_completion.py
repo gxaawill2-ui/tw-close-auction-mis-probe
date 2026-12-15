@@ -59,8 +59,14 @@ def classify(output, summary):
             response=row.get('response') or {}
             for item in response.get('msgArray', []):
                 key=(item.get('ex'),item.get('c'))
+                # Anonymous MIS placeholders are missing evidence, never quotes.
+                # Keep the publication veto, but distinguish them from stale trades.
+                if item == {'tv':'-', 's':'-', 'c':'', 'z':'-'}:
+                    errors.append({'phase':phase,'reason':'RAW_EMPTY_PLACEHOLDER','batch':row.get('batch_no')})
+                    continue
                 if item.get('d') != str(date).replace('-',''):
-                    errors.append({'phase':phase,'reason':'RAW_WRONG_TRADE_DATE','symbol':list(key)})
+                    errors.append({'phase':phase,'reason':'RAW_WRONG_TRADE_DATE','symbol':list(key),'batch':row.get('batch_no')})
+                    continue
                 if key in expected and not row.get('error') and row.get('http_status') == 200:
                     seen.add(key); usable += 1
         if not rows or not usable or metrics.get('status') == 'NOT_SAMPLED':

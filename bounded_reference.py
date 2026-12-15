@@ -16,7 +16,8 @@ from datetime import timedelta
 from pathlib import Path
 
 CONCURRENCY = 8
-MAX_REQUEST_SECONDS = 6.0
+# A slow response may use spare time, never another wave’s share.
+MAX_REQUEST_SECONDS = 8.0
 MIN_REQUEST_SECONDS = 1.0
 SHUTDOWN_RESERVE = 1.0
 C_RETRY_RESERVE = 5.0

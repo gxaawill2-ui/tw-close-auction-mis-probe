@@ -161,4 +161,37 @@ class CompletionTests(unittest.TestCase):
         self.assertIn('ARTIFACT_UPLOAD_OUTCOME: ${{ steps.artifact.outcome }}',yaml)
 
 
+
+class IncidentTests(unittest.TestCase):
+    def test_missing_quote_and_stale_trade_are_distinct_and_fatal(self):
+        case=CompletionTests()
+        case.setUp()
+        self.addCleanup(case.doCleanups)
+        row=ref('preclose')
+        row['response']['msgArray'][0]['d']='20200101'
+        row['response']['msgArray'].append({'tv':'-', 's':'-', 'c':'', 'z':'-'})
+        case.write('preclose_raw.jsonl',row)
+        result=case.classify()
+        self.assertEqual(result['capture_outcome'],'CAPTURE_FAILED')
+        self.assertEqual(result['phases']['preclose']['returned_unique'],0)
+        self.assertTrue({'RAW_EMPTY_PLACEHOLDER','RAW_WRONG_TRADE_DATE'} <= {e['reason'] for e in result['errors']})
+
+    @patch('tradable.time.sleep')
+    def test_only_retry_525_once_and_validate_retry_date(self,sleep):
+        import tradable
+        from urllib.error import HTTPError
+        for status,second,expected in [(525,'20261215',2),(525,'20261214',2),(525,None,2),(429,None,1),(403,None,1)]:
+            calls=[]
+            def get(url,timeout):
+                if '/chtm?' not in url:raise RuntimeError('other source offline')
+                calls.append(timeout)
+                if len(calls)==1 or not second:raise HTTPError(url,status,'offline',{},None)
+                return 200,json.dumps({'date':second,'tables':[{'date':'115/12/15','data':[]}]}).encode()
+            with tempfile.TemporaryDirectory() as directory:
+                _,audit=tradable.build('2026-12-15',[],Path(directory),get)
+            self.assertEqual(calls,[25,8][:expected])
+            check=next(c for c in audit['source_checks'] if c['key']=='tpex_stopped')
+            self.assertEqual(check.get('retry_count',0),expected-1)
+            self.assertEqual(any('/chtm?' in e['source'] for e in audit['errors']),second!='20261215')
+
 if __name__=='__main__':unittest.main()

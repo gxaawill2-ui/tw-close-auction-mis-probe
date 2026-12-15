@@ -107,6 +107,11 @@ class BoundedReferenceTests(unittest.TestCase):
         self.assertEqual(result['metrics']['success_count'],0)
         self.assertGreater(result['metrics']['timeouts'],0)
         self.assertTrue(all(r['response'] is None for r in result['records']))
+    def test_slow_valid_batches_use_only_spare_time(self):
+        for phase,indices in [("pre_reference_B",range(44)),("pre_reference_C",range(40,44))]:
+            result,ctx=self.run_case("spare_"+phase,{str(1000+i*50):6.6 for i in indices},phase=phase)
+            self.assertEqual(result["metrics"]["success_count"],2200)
+            self.assertEqual(len(ctx.children),44)
     def test_slow_B_finishes_before_C(self):
         result,_=self.run_case('B_all_hanging',{str(1000+i*50):120 for i in range(44)},phase='pre_reference_B')
         self.assertLess(result['metrics']['wall_time_seconds'],43)
