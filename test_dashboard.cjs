@@ -111,3 +111,12 @@ test('permanent dark appearance on every device, regardless of preference',()=>{
  assert.doesNotMatch(diagnostic,/light-dark\(|prefers-color-scheme/);
  assert.match(diagnosticHtml,/<meta name="color-scheme" content="dark">/);
 });
+
+test('low coverage warns with denominator and gap without changing candidates',()=>{
+ const sample=copy(payload);
+ sample.coverage={tradable_universe:1983,research_calculable:733,unknown:1250};
+ const view=model(sample);
+ assert.equal(view.state,'PARTIAL');
+ assert.match(view.warnings.join(' '),/733／1983 檔（37.0%），尚缺 1250 檔/);
+ assert.equal(view.data.candidate_count,payload.candidate_count);
+});

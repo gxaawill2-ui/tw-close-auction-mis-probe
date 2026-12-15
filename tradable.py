@@ -4,7 +4,8 @@ import html
 import json
 import re
 import time
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
+from datetime import datetime
 from datetime import date as Date, timedelta
 from pathlib import Path
 from urllib.parse import urlencode
@@ -51,7 +52,7 @@ def active_events(company,events,trade_date):
     return [x for x in company if (x['ex'],x['code']) not in excluded],active
 
 
-def build(trade_date,company,output,get_bytes):
+def build(trade_date,company,output,get_bytes,*,retry_until=None):
     day=Date.fromisoformat(trade_date)
     start=(day-timedelta(days=90)).strftime('%Y%m%d');end=(day+timedelta(days=90)).strftime('%Y%m%d')
     urls={
@@ -63,18 +64,22 @@ def build(trade_date,company,output,get_bytes):
         'tpex_delisted':'https://www.tpex.org.tw/www/zh-tw/company/deListed?'+urlencode({'date':day.year,'reason':-1,'code':'','response':'json'}),
     }
     results={};errors=[];events=[];flags=[];source_log=[]
-    # Only the failed daily TPEx endpoint gets one bounded transport retry.
-    # A response with invalid content/date never qualifies for this retry.
+    # Retain successful inputs in this run only. Never retry an invalid
+    # date, an ambiguous payload, a denial, or a rate limit.
     retries={}
     def load(pair):
         key,url=pair
         try:
             status,raw=get_bytes(url,25)
-        except HTTPError as exc:
-            if key!='tpex_stopped' or exc.code!=525:
+        except (HTTPError, URLError, TimeoutError, ConnectionError) as exc:
+            code=exc.code if isinstance(exc,HTTPError) else None
+            if isinstance(exc,HTTPError):
+                exc.close()
+                if code not in (500,502,503,504,520,522,524,525):
+                    raise
+            if retry_until is not None and datetime.now(retry_until.tzinfo) >= retry_until:
                 raise
-            exc.close()
-            retries[key]={'first_http_status':525,'retry_count':1}
+            retries[key]={'first_http_status':code,'first_error':type(exc).__name__,'retry_count':1}
             time.sleep(1)
             status,raw=get_bytes(url,8)
         (output/f'universe_status_{key}.json').write_bytes(raw)

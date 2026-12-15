@@ -3,6 +3,16 @@ run-name: MIS ${{ (github.event_name == 'push' && 'tests') || inputs.mode || (gi
 on:
   push:
     paths:
+      - 'bounded_*.py'
+      - 'claim_safety.py'
+      - 'mis_c2.py'
+      - 'candidate_revisions.py'
+      - 'close_research.py'
+      - 'official_calendar_gate.py'
+      - 'schedule_health.py'
+      - 'test_*.py'
+      - 'test_*.cjs'
+      - 'browser_claim_acceptance.cjs'
       - 'probe.py'
       - 'freshness.py'
       - 'convergence.py'

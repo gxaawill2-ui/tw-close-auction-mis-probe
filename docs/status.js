@@ -67,7 +67,7 @@
       const c=data.coverage;
       if(data.candidate_list.some(r=>r.official_price_result==='MISMATCH'))warnings.push('有候選收盤價與官方盤後資料不符，請查看資料診斷。');
       // At least 50 stocks AND 5% of the universe: warning threshold only.
-      if(c.research_calculable===0||(c.unknown>=50&&c.unknown/c.tradable_universe>=0.05))warnings.push('大量股票尚缺必要證據，候選可能有遺漏；請查看進階資料診斷。');
+      if(c.research_calculable===0||(c.unknown>=50&&c.unknown/c.tradable_universe>=0.05))warnings.push('大量股票尚缺必要證據，候選可能有遺漏；請查看進階資料診斷。'+(c.tradable_universe>0?' 可計算 '+c.research_calculable+'／'+c.tradable_universe+' 檔（'+(100*c.research_calculable/c.tradable_universe).toFixed(1)+'%），尚缺 '+c.unknown+' 檔。':''));
       if(live&&String(live.run_id)===String(data.capture_run_id)&&Number.isInteger(live.universe_count)&&live.universe_count!==c.tradable_universe)warnings.push('發布名單與正式股票池範圍不一致，請查看資料診斷。');
     }else if(t.clock>='13:40:00')warnings.push('今日候選尚未成功載入或發布，不能視為今日無候選；請查看資料診斷。');
     return warnings;

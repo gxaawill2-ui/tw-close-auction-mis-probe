@@ -49,7 +49,11 @@ def _worker(group, deadline, timeout, directory):
 
 def _stop(child):
     if child.is_alive(): child.terminate(); child.join(.05)
-    if child.is_alive(): child.kill(); child.join(.05)
+    if child.is_alive():
+        child.kill()
+        # A busy runner may not reap SIGKILL within one 50 ms slice. This
+        # waits for process exit only, never extends the HTTP deadline.
+        child.join(.25)
     if child.is_alive(): raise RuntimeError('REFERENCE_HTTP_WORKER_DID_NOT_STOP')
     child.join(0)
 

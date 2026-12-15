@@ -1,0 +1,125 @@
+"""A killable wall clock around the original five-wide fixed phases and sample ticks.
+
+One fresh process per phase, one atomic receipt per request. No extra market
+queries. The parent exclusively owns the canonical raw files and phase clock.
+"""
+import concurrent.futures
+import json
+import multiprocessing
+import threading
+import time
+import uuid
+from dataclasses import asdict
+from datetime import timedelta
+
+from bounded_reference import _atomic, _stop
+
+FIXED = {'preclose', 'pre_reference_A', 'close_reference_A',
+         'close_reference_B', 'close_reference_C'}
+
+
+def _worker(tasks, directory, cutoff, sample):
+    import probe
+    blocked = threading.Event()
+
+    def request(index, planned, symbols, prior=None):
+        now = probe.now_tpe()
+        if blocked.is_set() or now >= cutoff:
+            return
+        if sample and now > planned + timedelta(milliseconds=750):
+            return
+        folder = directory / str(index)
+        if prior is None:
+            folder.mkdir()
+            _atomic(folder/'started.json', {'at': probe.iso(now)})
+        else:
+            # Keep the original backoff even for the last group dispatched.
+            retry_at = probe.freshness.parsed_time(prior.received_at) + timedelta(seconds=.5)
+            if retry_at >= cutoff:
+                return
+            probe.wait_until(retry_at)
+            if blocked.is_set() or probe.now_tpe() >= cutoff:
+                return
+            _atomic(folder/'retry-started.json', {'at': probe.iso()})
+        result = probe.fetch_mis(symbols, 0, 18 if sample else 20, cutoff)
+        if result.http_status in (403, 429):
+            blocked.set()
+        if prior is not None:
+            if result.error == 'CAPTURE_DEADLINE_NO_REQUEST':
+                return
+            result.retry = 1
+            for attempt in result.attempts:
+                attempt['retry'] = 1
+            result.attempts = prior.attempts + result.attempts
+        _atomic(folder/'result.json', asdict(result))
+        return result
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=24 if sample else probe.CONCURRENCY) as pool:
+        first = {}
+        for index, (planned, symbols) in enumerate(tasks):
+            if sample:
+                probe.wait_until(planned)
+            if blocked.is_set() or probe.now_tpe() >= cutoff:
+                break
+            if not sample and index == 0 and probe.now_tpe() > planned + timedelta(milliseconds=750):
+                break
+            first[pool.submit(request, index, planned, symbols)] = index
+        # FIFO pool: all untouched groups are ahead of any optional second attempt.
+        retries = []
+        for future in concurrent.futures.as_completed(first):
+            prior = future.result()
+            if (not sample and prior and prior.error and not blocked.is_set()
+                    and prior.error != 'CAPTURE_DEADLINE_NO_REQUEST' and probe.now_tpe() < cutoff):
+                index = first[future]
+                retries.append(pool.submit(request, index, *tasks[index], prior))
+        for future in retries:
+            future.result()
+
+
+def collect(label, tasks, output, cutoff, sample=False, *, worker=_worker):
+    import probe
+    directory = output/('phase-'+label+'-'+uuid.uuid4().hex)
+    directory.mkdir()
+    end = time.monotonic() + (cutoff-probe.now_tpe()).total_seconds()
+    child = multiprocessing.get_context('spawn').Process(
+        target=worker, args=(tasks, directory, cutoff, sample), daemon=True)
+    forced = False
+    if tasks and end > time.monotonic():
+        try:
+            child.start()
+            child.join(max(0, end-time.monotonic()))
+            forced = child.is_alive()
+        finally:
+            if child.pid:
+                _stop(child)
+    rows = []
+    for index, (planned, group) in enumerate(tasks):
+        folder = directory/str(index)
+        marker = folder/'started.json'
+        path = folder/'result.json'
+        if path.exists():
+            result = probe.FetchResult(**json.loads(path.read_text()))
+            received = probe.freshness.parsed_time(result.received_at)
+            if not received or received > cutoff:
+                result.error = 'RESPONSE_AFTER_CAPTURE_DEADLINE'
+        else:
+            stamp = probe.iso()
+            attempted = json.loads(marker.read_text())['at'] if marker.exists() else None
+            error = ('REQUEST_HARD_TIMEOUT' if forced else 'PHASE_WORKER_FAILED') if attempted else (
+                'SCHEDULER_LATE_NO_REQUEST' if sample else 'CAPTURE_DEADLINE_NO_REQUEST')
+            elapsed = round((probe.now_tpe()-probe.freshness.parsed_time(attempted)).total_seconds()*1000) if attempted else 0
+            result = probe.FetchResult(attempted or stamp, stamp, elapsed, None, 0, error, None, None)
+        row = {'planned_at':probe.iso(planned), 'symbols':group, **asdict(result),
+               **probe.analyze(group, result)}
+        if (folder/'retry-started.json').exists() and not result.retry:
+            row['retry_incomplete'] = True
+        if sample:
+            row['window'] = label
+        else:
+            row.update(phase=label, batch_no=index+1, expected_count=len(group))
+        rows.append(row)
+    _atomic(directory/'phase.json', {'cutoff':probe.iso(cutoff), 'forced':forced,
+                                     'exitcode':child.exitcode, 'count':len(rows)})
+    if child.exitcode not in (0,None) and not forced:
+        raise RuntimeError('PHASE_WORKER_FAILED:'+label)
+    return rows

@@ -24,6 +24,48 @@ def instant(value):
         return None
 
 
+def quality(live, published):
+    """Monitoring only. Keep final published coverage separate from live research."""
+    coverage = (published or {}).get('coverage') or {}
+    n, count = ((coverage.get('tradable_universe'), coverage.get('research_calculable'))
+                if published else (live.get('universe_count'), live.get('research_calculable_count')))
+    valid = type(n) is int and n > 0 and type(count) is int and 0 <= count <= n
+    alerts = []
+    if valid and count*100 < 95*n:
+        alerts.append('LOW_COVERAGE')
+    audit = live.get('universe_audit_status')
+    if audit and audit != 'OFFICIAL_SOURCES_DATE_CHECKED':
+        alerts.append('UNVERIFIED_UNIVERSE')
+    snapshots = live.get('snapshots') or {}
+    phases = {}
+    for name in ('preclose','pre_reference_A','pre_reference_B','pre_reference_C',
+                 'close_reference_A','close_reference_B','close_reference_C'):
+        row = snapshots.get(name) or {}
+        if not row:
+            continue
+        success, total = row.get('success_count'), row.get('stock_universe_count')
+        if type(total) is int and total > 0 and type(success) is int and success*100 < 95*total:
+            alerts.append(name+'_LOW_RETURN')
+        phases[name] = {key:row.get(key) for key in (
+            'success_count','stock_universe_count','missing_count','not_requested_batches',
+            'first_request_started_at','last_response_received_at')}
+        failures = row.get('failure_reasons') or {}
+        phases[name].update(hard_timeouts=row.get('hard_timeouts',failures.get('REQUEST_HARD_TIMEOUT')),
+                            empty_responses=row.get('empty_responses',failures.get('MIS_EMPTY_BODY')))
+    retry = [r.get('status') for r in snapshots.get('targeted_retry_rounds',[])
+             if r.get('phase')=='pre_targeted_retry']
+    if 'HARD_TIMEOUT' in retry:
+        alerts.append('PRE_RETRY_TIMEOUT')
+    first = instant((live.get('candidate_publication') or {}).get('initial_published_at')
+                    or (live.get('candidate_publication') or {}).get('published_at'))
+    if first and first.strftime('%H:%M:%S') > '13:40:00':
+        alerts.append('LATE_PUBLICATION')
+    return {'basis':'publication' if published else 'live_research',
+            'coverage_pct':round(100*count/n,2) if valid else None,
+            'unknown':n-count if valid else None,'alerts':alerts,'phases':phases,
+            'pre_retry_status':retry,'first_write':first.isoformat() if first else None}
+
+
 def summarize(now, calendar, live, candidates, runs, owner_run=None):
     """A GitHub Run is a trigger receipt, never proof of MIS/publication success."""
     now = now.astimezone(TZ)
@@ -111,6 +153,7 @@ def summarize(now, calendar, live, candidates, runs, owner_run=None):
             'is_trading_day': trading, 'trigger_status': trigger,
             'primary_check_deadline': cutoff.isoformat(), 'live_runs': observed,
             'capture_status': live.get('capture_outcome') or live.get('status'),
+            'quality':quality(live,candidates if publication=='PUBLISHED' else None),
             'publication_status': publication, 'candidate_count': count,
             'claim_owner_run_id':owner or None,'owner_terminal_verified':terminal,
             'orphan_claim':orphan,'backup_runs_observed':blocked,
