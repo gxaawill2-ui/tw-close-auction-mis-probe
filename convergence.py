@@ -252,12 +252,18 @@ def unresolved(date, snapshots, universe, kind, probes=()):
     for row in f.observations(probes, date):
         samples[(row['ex'], row['code'])].append(row)
     affected = []
+    priority = []
     for symbol in universe:
         key = (symbol['ex'], symbol['code'])
         evidence = pre_with_c(series[key], date) if kind=='pre' else pair(series[key], date, kind)
         if not evidence['converged'] or probe_comparison(samples[key], evidence, date, kind)['status'] == 'PROBE_CONFLICT':
-            affected.append(symbol)
-    return affected
+            # Order only. Never upgrade missing observations to valid pairs.
+            if (kind == 'pre' and date >= PRE_C_START_DATE and not evidence['converged']
+                    and sum(not rejection(r,date,'pre') for r in series[key]) == 1):
+                priority.append(symbol)
+            else:
+                affected.append(symbol)
+    return priority + affected
 
 
 def compact(row):

@@ -24,6 +24,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import freshness
+import bounded_phase
 import convergence
 import official_quotes
 import close_research
@@ -229,6 +230,33 @@ def analyze(symbols: list[dict], result: FetchResult) -> dict:
             "duplicate": duplicate, "empty": empty}
 
 
+def rolling_fetch(groups, deadline, targeted):
+    """No unbounded retry queue. Dispatch only when a worker becomes free."""
+    waiting = iter(enumerate(groups, 1))
+    active = {}
+    stopped = False
+    with concurrent.futures.ThreadPoolExecutor(max_workers=CONCURRENCY) as pool:
+        while True:
+            while not stopped and len(active) < CONCURRENCY:
+                item = next(waiting, None)
+                if item is None:
+                    break
+                if targeted and deadline and now_tpe() >= deadline:
+                    stopped = True
+                    break
+                _, group = item
+                future = pool.submit(fetch_mis, group, 1, 20, deadline)
+                active[future] = item
+            if not active:
+                return
+            done, _ = concurrent.futures.wait(active, return_when=concurrent.futures.FIRST_COMPLETED)
+            for future in done:
+                result = future.result()
+                if targeted and result.http_status in (403,429):
+                    stopped = True
+                yield (*active.pop(future), result)
+
+
 def snapshot(phase: str, planned: datetime, universe: list[dict], output: Path, deadline: datetime | None = None, *, retry_journal: str | None = None) -> dict:
     if phase in ('pre_reference_B', 'pre_reference_C'):
         import bounded_reference
@@ -240,22 +268,24 @@ def snapshot(phase: str, planned: datetime, universe: list[dict], output: Path, 
     raw_path = output / ({"preclose": "preclose_raw.jsonl", "close": "close_raw.jsonl",
                          "delayed_close": "delayed_close_raw.jsonl"}.get(phase, f"{phase}_raw.jsonl"))
     if targeted and retry_journal:raw_path=output/retry_journal
-    with concurrent.futures.ThreadPoolExecutor(max_workers=CONCURRENCY) as pool:
-        futures = [(i + 1, group, pool.submit(fetch_mis, group,1,20,deadline)) for i, group in enumerate(groups)]
-        by_future = {future:(batch_no,group) for batch_no,group,future in futures}
-        ordered = concurrent.futures.as_completed(by_future) if targeted else (f for _,_,f in futures)
-        for future in ordered:
-            batch_no, group = by_future[future]
-            result = future.result()
-            row = {"phase": phase, "planned_at": iso(planned), "batch_no": batch_no,
-                   "expected_count": len(group), "symbols": group, **asdict(result)}
-            row.update(analyze(group, result))
+    if phase in bounded_phase.FIXED and groups:
+        if phase == 'preclose':
+            deadline = target(planned.date().isoformat(), '13:26:57')
+        elif phase == 'pre_reference_A' or phase == 'close_reference_A':
+            # Reserve time for journal ingestion before the next fixed tick.
+            deadline -= timedelta(seconds=2)
+        records = bounded_phase.collect(phase, [(planned,g) for g in groups], output, deadline)
+    else:
+        for batch_no, group, result in rolling_fetch(groups, deadline, targeted):
+            row = {"phase":phase, "planned_at":iso(planned), "batch_no":batch_no,
+                   "expected_count":len(group), "symbols":group, **asdict(result)}
+            row.update(analyze(group,result))
             records.append(row)
             if targeted:
-                # A killed retry worker must retain responses already received;
-                # never wait for a stalled earlier batch before journalling them.
                 with raw_path.open('a', encoding='utf-8') as file:
-                    file.write(json.dumps(row, ensure_ascii=False)+'\n');file.flush();os.fsync(file.fileno())
+                    file.write(json.dumps(row, ensure_ascii=False)+'\n')
+                    file.flush()
+                    os.fsync(file.fileno())
     records.sort(key=lambda r:r['batch_no'])
     if not targeted:
         with raw_path.open('w', encoding='utf-8') as file:
@@ -268,8 +298,13 @@ def snapshot(phase: str, planned: datetime, universe: list[dict], output: Path, 
         successful.update(expected - set(record["missing"]) - set(record["empty"]))
     metrics = {
         "phase": phase, "stock_universe_count": len(universe), "batch_count": len(groups),
+        "not_requested_batches": len(groups)-len(records)+sum(r["error"]=="CAPTURE_DEADLINE_NO_REQUEST" for r in records),
+        "incomplete_retries": sum(bool(r.get("retry_incomplete")) for r in records),
+        "hard_timeouts": sum(r["error"]=="REQUEST_HARD_TIMEOUT" for r in records),
+        "empty_responses": sum(r["error"]=="MIS_EMPTY_BODY" for r in records),
+        "phase_deadline": iso(deadline) if deadline else None,
         "batch_size": BATCH_SIZE, "concurrency": CONCURRENCY,
-        "first_request_started_at": min((x["requested_at"] for x in records), default=None),
+        "first_request_started_at": min((x["requested_at"] for x in records if x["error"] != "CAPTURE_DEADLINE_NO_REQUEST"), default=None),
         "last_response_received_at": max((x["received_at"] for x in records), default=None),
         "wall_time_seconds": round((finished - started).total_seconds(), 3),
         "fastest_batch_ms": latencies[0] if latencies else None,
@@ -322,35 +357,30 @@ def targeted_retries(kind, date, snapshots, universe, output, probe_rows=(), sto
         if any(r.get('http_status') in (403, 429) for s in snapshots+rounds for r in s['records']):
             break
         planned = now_tpe()
+        if planned >= deadline:
+            break
         replacement = snapshot(kind+'_targeted_retry', planned, affected, output, deadline)
         replacement['metrics']['retry_round'] = round_offset+len(rounds)+1
         replacement['metrics']['affected_symbols'] = [s['ex']+':'+s['code'] for s in affected]
         rounds.append(replacement)
-        wait_until(min(now_tpe()+timedelta(seconds=5), deadline))
+        if stop_at and kind == 'pre' and date >= convergence.PRE_C_START_DATE:
+            # No idle wait against the parent kill deadline. Keep the original
+            # five-second spacing if another useful round can actually fit.
+            resume = now_tpe()+timedelta(seconds=5)
+            if resume + timedelta(seconds=1) >= deadline:
+                break
+            wait_until(resume)
+        else:
+            wait_until(min(now_tpe()+timedelta(seconds=5), deadline))
     return rounds
 
 
 def per_second_probe(date: str, window_name: str, start: str, end: str,
                      symbols: list[dict], output: Path, checkpoints=()) -> list[dict]:
     ticks = freshness.planned_ticks(date,start,end,checkpoints)
-    rows: list[dict] = []
-    with concurrent.futures.ThreadPoolExecutor(max_workers=24) as pool:
-        futures: list[tuple[datetime, concurrent.futures.Future]] = []
-        for tick in ticks:
-            wait_until(tick)
-            late = time.time() - tick.timestamp()
-            if late > .75:
-                rows.append({"window": window_name, "planned_at": iso(tick),
-                             "symbols":symbols,
-                             "error": "SCHEDULER_LATE_NO_REQUEST", "late_ms": round(late * 1000)})
-            else:
-                futures.append((tick, pool.submit(fetch_mis, symbols, 0, 18)))
-        for tick, future in futures:
-            result = future.result()
-            rows.append({"window": window_name, "planned_at": iso(tick), **asdict(result),
-                         "symbols":symbols,
-                         **analyze(symbols, result)})
-    rows.sort(key=lambda x: x["planned_at"])
+    cutoff = target(date, '13:26:57' if window_name == 'preclose_window' else '13:34:05')
+    rows = bounded_phase.collect(window_name, [(tick,symbols) for tick in ticks],
+                                 output, cutoff, sample=True)
     path = output / "probe_raw.jsonl"
     with path.open("a", encoding="utf-8") as fh:
         for row in rows:
@@ -499,7 +529,8 @@ def live(output: Path) -> int:
     company = fetch_universe(output)
     if now_tpe() > target(date, "13:24:45"):
         raise RuntimeError("failed_late_ready: official universe was not ready by 13:24:45; no preclose backfill")
-    universe,universe_audit = tradable.build(date,company,output,get_bytes)
+    universe,universe_audit = tradable.build(date,company,output,get_bytes,
+                                                retry_until=target(date,'13:24:30'))
     (output / "universe.json").write_text(json.dumps(universe, ensure_ascii=False, indent=2), encoding="utf-8")
     probe_symbols = [x for x in universe if (x["ex"], x["code"]) in FIXED_PROBE]
     if len(probe_symbols) < 8:
