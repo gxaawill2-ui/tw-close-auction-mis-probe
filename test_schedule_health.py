@@ -69,13 +69,22 @@ class ScheduleHealthTests(unittest.TestCase):
         live = {'trade_date': DATE, 'status': 'running', 'phase': 'starting'}
         self.assertEqual(self.summary(live=live,now=clock('13:00:00'))['state'], 'RUNNER_ARMED_MIS_PENDING')
         live['preclose_captured'] = True
-        self.assertEqual(self.summary(live=live)['state'], 'CAPTURING')
+        self.assertEqual(self.summary(live=live,now=clock('13:39:59'))['state'], 'CAPTURING')
+        self.assertEqual(self.summary(live=live)['state'], 'CAPTURE_INCOMPLETE_AFTER_DEADLINE')
 
     def test_completed_capture_pending_or_failed_publication(self):
         live = {'trade_date': DATE, 'phase': 'completed', 'capture_outcome': 'CAPTURE_SUCCESS'}
-        self.assertEqual(self.summary(live=live)['state'], 'CAPTURE_COMPLETED_PUBLICATION_PENDING')
+        self.assertEqual(self.summary(live=live,now=clock('13:39:59'))['state'], 'CAPTURE_COMPLETED_PUBLICATION_PENDING')
+        self.assertEqual(self.summary(live=live)['state'], 'PUBLICATION_OVERDUE')
         live['candidate_publication'] = {'status': 'FAILED'}
         self.assertEqual(self.summary(live=live)['state'], 'PUBLICATION_FAILED')
+
+    def test_valid_recovery_keeps_failure_diagnostic(self):
+        payload=zero_payload()
+        result=self.summary(live={'trade_date':DATE,'run_id':payload['capture_run_id'],
+            'candidate_publication':{'status':'FAILED'}},candidates=payload)
+        self.assertEqual(result['publication_status'],'PUBLISHED')
+        self.assertTrue(result['publication_attempt_failed'])
 
     def test_zero_is_only_a_real_valid_saved_publication(self):
         result = self.summary(candidates=zero_payload())

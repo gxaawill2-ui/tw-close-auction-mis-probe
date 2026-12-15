@@ -110,7 +110,9 @@ def summarize(now, calendar, live, candidates, runs, owner_run=None):
             count = candidates['candidate_count']
         except (ValueError, TypeError, KeyError, AttributeError, ArithmeticError):
             publication = 'INVALID_OR_WRONG_DAY_PUBLICATION'
-    if (live.get('candidate_publication') or {}).get('status') == 'FAILED':
+    failed_attempt = (live.get('candidate_publication') or {}).get('status') == 'FAILED'
+    overdue = now.strftime('%H:%M:%S') >= '13:40:00'
+    if failed_attempt and publication == 'NOT_PUBLISHED':
         publication = 'PUBLICATION_FAILED'
     failed_capture = (str(live.get('status', '')).startswith('failed') or
                       live.get('capture_outcome') == 'CAPTURE_FAILED')
@@ -136,9 +138,9 @@ def summarize(now, calendar, live, candidates, runs, owner_run=None):
     elif publication == 'PUBLISHED':
         state = 'PUBLISHED_ZERO_CANDIDATES' if count == 0 else 'PUBLISHED_CANDIDATES'
     elif live.get('capture_outcome') in ('CAPTURE_SUCCESS', 'CAPTURE_PARTIAL'):
-        state = 'CAPTURE_COMPLETED_PUBLICATION_PENDING'
+        state = 'PUBLICATION_OVERDUE' if overdue else 'CAPTURE_COMPLETED_PUBLICATION_PENDING'
     elif live.get('preclose_captured') or live.get('reference_progress'):
-        state = 'CAPTURING'
+        state = 'CAPTURE_INCOMPLETE_AFTER_DEADLINE' if overdue else 'CAPTURING'
     elif live.get('status') == 'running':
         state = 'CAPTURE_INCOMPLETE_AFTER_DEADLINE' if now.strftime('%H:%M:%S') >= '13:40:00' else 'RUNNER_ARMED_MIS_PENDING'
     elif any(r['status'] == 'in_progress' for r in observed):
@@ -154,7 +156,7 @@ def summarize(now, calendar, live, candidates, runs, owner_run=None):
             'primary_check_deadline': cutoff.isoformat(), 'live_runs': observed,
             'capture_status': live.get('capture_outcome') or live.get('status'),
             'quality':quality(live,candidates if publication=='PUBLISHED' else None),
-            'publication_status': publication, 'candidate_count': count,
+            'publication_attempt_failed': failed_attempt, 'publication_status': publication, 'candidate_count': count,
             'claim_owner_run_id':owner or None,'owner_terminal_verified':terminal,
             'orphan_claim':orphan,'backup_runs_observed':blocked,
             'mis_requests': 0, 'no_backfill': True,

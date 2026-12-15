@@ -19,7 +19,8 @@ test('before open without data is not a zero-candidate success',()=>{
 test('running capture, pending publication and genuine capture failure stay distinct',()=>{
  assert.equal(ui.model(new Date('2026-10-08T13:00:00+08:00'),{calendar,live:{trade_date:'2026-10-08',status:'running'}}).state,'CAPTURING');
  assert.equal(model(null,{live:{trade_date:'2026-10-08',status:'running'}}).state,'CAPTURE_INCOMPLETE');
- assert.equal(model(null,{live:{trade_date:'2026-10-08',capture_outcome:'CAPTURE_SUCCESS'}}).state,'PUBLISHING_DELAY');
+ assert.equal(model(null,{live:{trade_date:'2026-10-08',capture_outcome:'CAPTURE_SUCCESS'}}).state,'PUBLICATION_OVERDUE');
+ assert.equal(ui.model(new Date('2026-10-08T13:36:00+08:00'),{calendar,live:{trade_date:'2026-10-08',capture_outcome:'CAPTURE_SUCCESS'}}).state,'PUBLISHING_DELAY');
  assert.equal(model(null,{live:{trade_date:'2026-10-08',capture_outcome:'CAPTURE_FAILED'}}).state,'CAPTURE_FAILED');
 });
 test('zero candidates requires a completed same-day publication',()=>{
@@ -119,4 +120,22 @@ test('low coverage warns with denominator and gap without changing candidates',(
  assert.equal(view.state,'PARTIAL');
  assert.match(view.warnings.join(' '),/733／1983 檔（37.0%），尚缺 1250 檔/);
  assert.equal(view.data.candidate_count,payload.candidate_count);
+});
+test('failure statuses never revert to waiting and a later file wins',()=>{
+ for(const status of ['failed_missing','failed_calendar','failed_incomplete','failed_late_start']){
+  assert.equal(model(null,{live:{trade_date:payload.trade_date,status}}).state,'CAPTURE_FAILED');
+ }
+ const live={trade_date:payload.trade_date,run_id:payload.capture_run_id,candidate_publication:{status:'FAILED'}};
+ assert.equal(model(null,{live}).state,'PUBLICATION_FAILED');
+ assert.equal(model(payload,{live}).data.candidate_count,payload.candidate_count);
+});
+test('same repository fallback is bounded and first-time absence stays absent',async t=>{
+ const path='state/candidates/2026-10-08.json';
+ const fetch=t.mock.method(global,'fetch',async url=>url.startsWith(ui.RAW)?{status:404}:{ok:true,json:async()=>payload});
+ assert.equal(await ui.read(path,today,true),null);
+ assert.equal(fetch.mock.callCount(),1);
+ assert.equal(await ui.read(path,today,true,true),payload);
+ assert.match(fetch.mock.calls[2].arguments[0],/^https:\/\/api.github.com\/repos\/gxaawill2-ui\//);
+ await assert.rejects(ui.read(path,today,true,true),/暫時/);
+ assert.equal(fetch.mock.callCount(),4);
 });

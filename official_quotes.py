@@ -40,6 +40,7 @@ def parse_quotes(ex,date,body):
         return {},'PENDING_WRONG_OR_MISSING_DATE'
     if str(body.get('stat','')).lower()!='ok':return {},'PENDING_OFFICIAL_STATUS'
     result={}
+    conflicts=set()
     for table in body.get('tables',[]):
         fields=table.get('fields') or []
         code_key='證券代號' if ex=='tse' else '代號'
@@ -47,9 +48,16 @@ def parse_quotes(ex,date,body):
         if code_key not in fields or close_key not in fields:continue
         for values in table.get('data',[]):
             row=dict(zip(fields,values));code=str(row[code_key]).strip()
+            if code in conflicts:
+                continue
+            previous=result.get(code)
+            if previous and (previous['official_close'],previous['official_volume_shares']) != (row.get(close_key),row.get('成交股數')):
+                conflicts.add(code)
+                del result[code]
+                continue
             result[code]={'official_close':row.get(close_key),'official_volume_shares':row.get('成交股數'),
                           'official_date':date,'official_row':row}
-    return result,'AVAILABLE_SAME_DATE' if result else 'PENDING_EMPTY_TABLE'
+    return result,'AVAILABLE_SAME_DATE' if result else 'PENDING_CONFLICT' if conflicts else 'PENDING_EMPTY_TABLE'
 
 
 def validate(date,symbols,snapshots,output,get_bytes,selected_closes=None):

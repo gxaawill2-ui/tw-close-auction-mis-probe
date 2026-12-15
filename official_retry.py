@@ -108,6 +108,9 @@ def run(date,output,control,probe):
     result['publication_timing_note']='Only observed checks bound availability; exact release time is not assumed.'
     (output/'validation_summary.json').write_text(json.dumps(result,ensure_ascii=False,indent=2))
     control.merge_state(path,result)
-    control.publish()
+    try:
+        control.publish()
+    except Exception as exc:
+        print('STATUS_ISSUE_FAILED',type(exc).__name__)
     probe.package(output,date)
     return 4 if result.get('candidate_publication',{}).get('status')=='FAILED' else 0

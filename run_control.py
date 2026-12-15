@@ -539,7 +539,24 @@ def health(output, receipt_error=None):
     return 1 if errors else 0
 
 
+def diagnostic(action):
+    try:
+        action()
+    except Exception as exc:
+        print(json.dumps({'diagnostic':action.__name__ if hasattr(action,'__name__') else 'status',
+                          'error_type':type(exc).__name__}),flush=True)
+
+
 def run(mode, output):
+    if mode == 'live':
+        # Receipt writes are independent of calendar, claim and price evidence.
+        with concurrent.futures.ThreadPoolExecutor(max_workers=1) as background:
+            background.submit(diagnostic,receipt)
+            return _run(mode,output)
+    return _run(mode,output)
+
+
+def _run(mode, output):
     output.mkdir(parents=True,exist_ok=True)
     if mode == 'health':
         error=None
@@ -548,7 +565,7 @@ def run(mode, output):
             error={'stage':'execution_receipt','error_type':type(exc).__name__}
             if isinstance(exc,urllib.error.HTTPError):error['http_status']=exc.code
         return health(output,error)
-    receipt()
+    if mode != 'live':diagnostic(receipt)
     if mode == 'dispatch-safety':return dispatch_safety(output)
     if mode == 'validation':
         import official_retry
@@ -610,7 +627,6 @@ def run(mode, output):
         if not claimed:
             (output/'skipped.json').write_text(json.dumps({'status':'skipped_existing_capture','prior_run':prior.get('run_id')}))
             return 0
-        publish()
     pool = concurrent.futures.ThreadPoolExecutor(max_workers=1)
     updates = []
     def status_update(body):
@@ -682,7 +698,7 @@ def run(mode, output):
         status_errors = []
         for future in updates:
             try:future.result()
-            except Exception as exc:status_errors.append(type(exc).__name__+':'+str(exc))
+            except Exception as exc:status_errors.append(type(exc).__name__)
         summary_path=output/'run_summary.json'
         summary=json.loads(summary_path.read_text()) if summary_path.exists() else {}
         if mode == 'dry-run':
@@ -700,7 +716,7 @@ def run(mode, output):
             if candidate_publication_result:
                 patch['candidate_publication']=candidate_publication_result
             merge_state(live_path(date),patch)
-        publish()
+        diagnostic(publish)
         (output/'controller_status.json').write_text(json.dumps({'mode':mode,'exit_code':code,
             'status_errors':status_errors,'finished_at':probe.iso()},ensure_ascii=False,indent=2))
         try:
