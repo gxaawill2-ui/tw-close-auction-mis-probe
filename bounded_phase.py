@@ -76,6 +76,50 @@ def _worker(tasks, directory, cutoff, sample):
             future.result()
 
 
+# The live controller owns a single output directory per run. Warm processes
+# receive no symbols or network work until the original phase actually starts.
+_warm = {}
+
+
+def _standby(receiver, worker):
+    import probe
+    with receiver:
+        worker(*receiver.recv())
+
+
+def prepare(output, labels, worker=_worker):
+    ctx = multiprocessing.get_context('spawn')
+    for label in labels:
+        receiver, sender = ctx.Pipe(duplex=False)
+        child = ctx.Process(target=_standby, args=(receiver, worker), daemon=True)
+        try:
+            child.start()
+        except OSError:
+            sender.close()
+            break  # cold launch remains available
+        finally:
+            receiver.close()
+        _warm[output,label] = (child, sender)
+
+
+def cleanup(output):
+    for key in list(_warm):
+        if key[0] == output:
+            child, sender = _warm.pop(key)
+            try:
+                _stop(child)
+            finally:
+                sender.close()
+
+
+def _release(sender, args):
+    with sender:
+        try:
+            sender.send(args)
+        except (BrokenPipeError, OSError):
+            pass  # parent checks exit code and every missing receipt
+
+
 def collect(label, tasks, output, cutoff, sample=False, *, worker=_worker):
     import probe
     directory = output/('phase-'+label+'-'+uuid.uuid4().hex)
@@ -86,7 +130,14 @@ def collect(label, tasks, output, cutoff, sample=False, *, worker=_worker):
     forced = False
     if tasks and end > time.monotonic():
         try:
-            child.start()
+            standby = _warm.pop((output,label),None)
+            if standby:
+                child, sender = standby
+                # A wedged standby must not block the parent's deadline.
+                threading.Thread(target=_release, args=(sender,(tasks,directory,cutoff,sample)),
+                                 daemon=True).start()
+            else:
+                child.start()
             child.join(max(0, end-time.monotonic()))
             forced = child.is_alive()
         finally:

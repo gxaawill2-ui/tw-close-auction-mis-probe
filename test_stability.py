@@ -34,6 +34,40 @@ class Stability(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.out=Path(tmp.name)
 
+    def test_warm_standby_waits_for_release_and_cleans_unused(self):
+        before=multiprocessing.active_children()
+        try:
+            bounded_phase.prepare(self.out,['preclose','close_reference_C'],simulated_worker)
+            time.sleep(.85)
+            self.assertFalse(list(self.out.iterdir()))
+            now=probe.now_tpe()
+            rows=bounded_phase.collect('preclose',[(now,[SYMBOL])],self.out,now+timedelta(seconds=3))
+            self.assertEqual(rows[0]['returned_count'],1)
+        finally:
+            bounded_phase.cleanup(self.out)
+        self.assertEqual(before,multiprocessing.active_children())
+
+    def test_conflict_cannot_be_resolved_by_row_order(self):
+        from official_quotes import parse_quotes
+        a=['1234','20','900']
+        for b in [['1234','21','900'],['1234','20','800']]:
+            for values in [[a,b,a],[b,a,b],[a,a]]:
+                quotes,status=parse_quotes('tse',DAY,{'date':DAY.replace('-',''),'stat':'OK',
+                    'tables':[{'fields':['證券代號','收盤價','成交股數'],'data':values}]})
+                self.assertEqual('1234' in quotes,values==[a,a])
+
+    def test_batch_ledger_rejects_loss_duplicate_and_wrong_group(self):
+        from capture_completion import intact_batches
+        universe=[dict(SYMBOL,code=str(3000+i)) for i in range(1986)]
+        rows=[dict(batch_no=i//50+1,symbols=universe[i:i+50],expected_count=len(universe[i:i+50])) for i in range(0,1986,50)]
+        def valid(items):
+            return intact_batches('pre_reference_B',items,dict(batch_size=50,batch_count=40),universe,DAY)
+        self.assertTrue(valid(rows[::-1]))
+        self.assertFalse(valid(rows[:-1]))
+        self.assertFalse(valid(rows+[rows[0]]))
+        self.assertFalse(valid([dict(rows[0],symbols=rows[1]['symbols'])]+rows[1:]))
+        self.assertFalse(valid([dict(rows[0],batch_no=2)]+rows[1:]))
+
     def test_real_spawn_2200_atomic_receipts(self):
         symbols=[dict(SYMBOL,code=str(3000+i)) for i in range(2200)]
         now=probe.now_tpe()

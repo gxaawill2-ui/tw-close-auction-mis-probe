@@ -515,6 +515,13 @@ def dry_run(output: Path) -> int:
 
 
 def live(output: Path) -> int:
+    try:
+        return _live(output)
+    finally:
+        bounded_phase.cleanup(output)
+
+
+def _live(output: Path) -> int:
     runner_started = datetime.fromisoformat(os.environ['RUNNER_STARTED_AT']) if os.getenv('RUNNER_STARTED_AT') else now_tpe()
     date = runner_started.date().isoformat()
     github_issue(issue_body("🟡 RUNNING", date, iso(runner_started), "starting"))
@@ -539,7 +546,12 @@ def live(output: Path) -> int:
         raise RuntimeError("failed_late_ready: official universe was not ready by 13:24:45; no preclose backfill")
     github_issue(issue_body("🟡 RUNNING", date, iso(runner_started), "waiting_preclose", len(universe)))
 
-    wait_until(target(date, "13:24:50"))
+    first = target(date, "13:24:50")
+    wall = datetime.now(first.tzinfo)
+    if wall.date() == first.date() and wall + timedelta(seconds=4) < first:
+        bounded_phase.prepare(output, ['preclose','preclose_window','pre_reference_A',
+                                       'close_window','close_reference_A','close_reference_B','close_reference_C'])
+    wait_until(first)
     if now_tpe() > target(date, "13:24:50") + timedelta(milliseconds=750):
         raise RuntimeError("failed_late_capture: preclose start missed; no backfill")
     github_issue(issue_body("🟡 RUNNING", date, iso(runner_started), "preclose_capture", len(universe)))

@@ -3,7 +3,7 @@ run-name: MIS ${{ (github.event_name == 'push' && 'tests') || inputs.mode || (gi
 on:
   push:
     paths:
-      - 'bounded_*.py'
+      - '*.py'
       - 'claim_safety.py'
       - 'mis_c2.py'
       - 'candidate_revisions.py'
@@ -72,10 +72,33 @@ permissions:
   actions: read
   contents: write
   issues: write
-concurrency:
-  group: twse-mis-live
-  cancel-in-progress: false
 jobs:
+  observe-owner:
+    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'live'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Inspect existing owner without waiting for the live lock
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PYTHON'
+          import run_control as c
+          now = c.probe.now_tpe()
+          record,_ = c.read_state(c.live_path(now.date().isoformat()))
+          owner = str(record.get('capture_owner_run_id') or record.get('run_id') or '')
+          status = c.api('actions/runs/'+owner) if owner.isdigit() else {}
+          print({'owner':owner if owner.isdigit() else None,
+                 'terminal':c.claim_safety.terminal_owner(status,owner,now),
+                 'market_evidence':c.claim_safety.market_evidence(record),
+                 'mis_requests':0})
+          PYTHON
   dashboard-browser:
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
@@ -102,6 +125,9 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
   probe:
+    concurrency:
+      group: ${{ github.event_name == 'push' && format('mis-tests-{0}', github.run_id) || 'twse-mis-live' }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 125
     env:
@@ -122,14 +148,21 @@ jobs:
         with:
           python-version: "3.12"
       - name: Verify freshness, date gates and no-backfill behavior
+        if: github.event_name == 'push'
         run: python -m unittest discover -v
+      - name: Offline live safety gates
+        if: github.event_name != 'push'
+        run: python -m unittest test_claim_safety test_calendar_gate test_run_control test_capture_completion
       - uses: actions/setup-node@v4
+        if: github.event_name == 'push'
         with:
           node-version: "22"
           cache: npm
       - name: Install pinned DOM test dependencies
+        if: github.event_name == 'push'
         run: npm ci --ignore-scripts
       - name: Verify dashboard DOM, dates, volumes and diagnostic page
+        if: github.event_name == 'push'
         run: npm test
       - name: Run controlled probe
         id: probe

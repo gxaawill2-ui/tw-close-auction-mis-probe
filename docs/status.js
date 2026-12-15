@@ -62,7 +62,7 @@
     if((data&&data.capture_outcome==='CAPTURE_FAILED')||(live&&(live.capture_outcome==='CAPTURE_FAILED'||/^failed/.test(live.status||'')||live.status==='missing_incomplete'||live.capture_completion?.core_capture_complete===false)))warnings.push('正式擷取未完整完成，可能影響候選；請查看資料診斷。');
     if(live?.status==='running'&&t.clock>='13:40:00')warnings.push('正式選股流程逾時仍未完成，不能視為今日無候選。');
     if(live?.universe_audit_status&&live.universe_audit_status!=='OFFICIAL_SOURCES_DATE_CHECKED')warnings.push('股票池來源不完整，可能漏選。');
-    if(live?.candidate_publication?.status==='FAILED')warnings.push('今日候選發布失敗；目前顯示的已發布版本可能尚未包含最新結果。');
+    if(live?.candidate_publication?.status==='FAILED')warnings.push(data&&live.run_id&&String(live.run_id)===String(data.capture_run_id)?'同次擷取已有發布結果，另有發布嘗試失敗，請留意更新時間。':'今日候選發布失敗；目前顯示的已發布版本可能尚未包含最新結果。');
     if(data){
       const c=data.coverage;
       if(data.candidate_list.some(r=>r.official_price_result==='MISMATCH'))warnings.push('有候選收盤價與官方盤後資料不符，請查看資料診斷。');
@@ -85,9 +85,11 @@
       if(data.candidate_count===0&&state==='READY')state='ZERO_CANDIDATES';
     }else if(error){state='UPDATE_FAILED';headline='資料更新失敗／尚無當日結果';message='稍後自動重試；不以昨日資料代替今日。';}
     else if(live&&live.status==='failed_orphan_claim'){state='CAPTURE_FAILED';headline='今日選股未完成：原執行者已終止';message='原執行權阻擋備援，沒有當日可發布結果；不代表符合 ±3% 的股票為零。';}
+    else if(live&&(/^failed/.test(live.status||'')||live.status==='missing_incomplete'||live.capture_outcome==='CAPTURE_FAILED'||live.capture_completion?.core_capture_complete===false)){state='CAPTURE_FAILED';headline='今日擷取未完成';message='必要資料不足，尚無可發布的當日結果。';}
+    else if(live?.candidate_publication?.status==='FAILED'){state='PUBLICATION_FAILED';headline='今日候選發布失敗';message='尚無可讀取的當日結果，不代表沒有候選。';}
     else if(live&&live.status==='running'&&t.clock>='13:40:00'){state='CAPTURE_INCOMPLETE';headline='今日選股逾時未完成';message='執行狀態尚未更新；沒有當日可發布結果，不代表符合 ±3% 的股票為零。';}
     else if(live&&live.status==='running'){state='CAPTURING';headline='今日尾盤資料擷取中';message='名單產生後自動顯示，無須重新整理。';}
-    else if(live&&live.capture_outcome==='CAPTURE_FAILED'){state='CAPTURE_FAILED';headline='今日擷取未完成';message='必要資料不足，尚無可發布的當日結果。';}
+    else if(trade===true&&t.clock>='13:40:00'){state='PUBLICATION_OVERDUE';headline='今日結果逾時未發布';message='尚無可讀取的當日結果，不代表沒有候選。';}
     else if(live&&['CAPTURE_SUCCESS','CAPTURE_PARTIAL'].includes(live.capture_outcome)){state='PUBLISHING_DELAY';headline='研究結果發布中／尚無當日結果';message='擷取已完成，正在等待公開名單；這不代表今日沒有候選。';}
     else if(trade===null){state='UNKNOWN_CALENDAR';headline='尚無當日結果';message='交易日狀態暫未確認；取得資料後自動更新。';}
     else {state=t.clock<'09:00:00'?'BEFORE_OPEN':'WAITING';headline='今日尚未產生尾盤研究資料';message=t.clock<'09:00:00'?'尚未開盤；尾盤研究名單預計約 13:35 更新。':'尾盤研究名單預計約 13:35 更新。';}
@@ -173,33 +175,59 @@
     set('mobile-sort-direction',sort?.direction==='asc'?'↑ 由小到大':'↓ 由大到小');
     set('empty',view.headline);
   }
-  const api={taipei,tradingDay,validate,model,polling,number,render,sortRows,nextSort,bindSort,acceptRevision,RAW};
+  const fallbackAfter=new Map();
+  async function read(path,now,optional=false,expected=false){
+    async function request(url,headers={}){
+      const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);
+      try{
+        const response=await fetch(url,{headers,cache:'no-store',signal:controller.signal});
+        if(response.status===404&&optional)return null;
+        if(!response.ok)throw Object.assign(new Error('HTTP '+response.status),{status:response.status});
+        const body=await response.json();
+        if(!body)throw new Error('資料格式錯誤');
+        return body;
+      }finally{clearTimeout(timer);}
+    }
+    let missing=false;
+    try{
+      const data=await request(RAW+path+'?v='+Math.floor(now.getTime()/polling(now)));
+      if(data||!expected)return data;
+      missing=true;
+    }catch(e){if(e.status&&e.status<500)throw e;}
+    if((fallbackAfter.get(path)||0)>now.getTime())throw new Error('暫時無法確認最新資料');
+    fallbackAfter.set(path,now.getTime()+300000);
+    const backup=await request('https://api.github.com/repos/gxaawill2-ui/tw-close-auction-mis-probe/contents/'+path+'?ref=main',
+      {Accept:'application/vnd.github.raw+json'});
+    if(!backup&&!missing)throw new Error('備援來源尚無資料');
+    return backup;
+  }
+  const api={read,taipei,tradingDay,validate,model,polling,number,render,sortRows,nextSort,bindSort,acceptRevision,RAW};
   if(typeof module!=='undefined'&&module.exports){module.exports=api;return;}
   root.TailDashboard=api;
   let calendar=null,calendarYear=null,lastGood=null,running=false,currentSort=null;
   function display(view){render(document,view,currentSort);root.TailDashboardView=view;document.dispatchEvent(new Event('tail-dashboard-updated'));}
   bindSort(document,()=>currentSort,sort=>{currentSort=sort;if(root.TailDashboardView)display(root.TailDashboardView);});
-  async function read(path,now,optional=false){
-    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
-    try{const response=await fetch(RAW+path+'?v='+Math.floor(now.getTime()/polling(now)),{cache:'no-store',signal:controller.signal});
-      if(response.status===404&&optional)return null;if(!response.ok)throw new Error('HTTP '+response.status);return await response.json();
-    }finally{clearTimeout(timer);}
-  }
   async function refresh(){
     if(running)return;running=true;const now=new Date(),t=taipei(now);if(lastGood&&lastGood.trade_date!==t.date)lastGood=null;
     let data=null,live=null,error='';
     try{
       if(calendarYear!==t.year||!calendar){calendar=await read('state/calendars/'+t.year+'.json',now);calendarYear=t.year;}
       if(tradingDay(t.date,calendar)!==false){
-        const [result,health]=await Promise.allSettled([read('state/candidates/'+t.date+'.json',now,true),read('state/live/'+t.date+'.json',now,true)]);
+        const [result,health]=await Promise.allSettled([read('state/candidates/'+t.date+'.json',now,true,!!lastGood),read('state/live/'+t.date+'.json',now,true)]);
         if(health.status==='fulfilled')live=health.value;
         if(result.status==='rejected')throw result.reason;
         data=result.value;
+        if(!data&&lastGood){lastGood=null;error='兩個來源均未找到當日結果，已暫停顯示';}
         if(data){validate(data,t.date,now);data=acceptRevision(lastGood,data);lastGood=data;}
         if(health.status==='rejected')error='執行狀態讀取失敗：'+health.reason.message;
       }
     }catch(e){error=e.message;data=lastGood;}
-    finally{const view=model(now,{calendar,data,live,error});display(view);running=false;setTimeout(refresh,polling(new Date()));}
+    finally{
+      const end=new Date(),changed=taipei(end).date!==t.date;
+      if(changed){lastGood=null;fallbackAfter.clear();}
+      try{display(model(end,changed?{}:{calendar,data,live,error}));}
+      finally{running=false;setTimeout(refresh,changed?0:polling(end));}
+    }
   }
   refresh();
 })(typeof globalThis!=='undefined'?globalThis:this);

@@ -12,6 +12,36 @@ from datetime import datetime, timezone, timedelta
 TZ = timezone(timedelta(hours=8))
 
 
+def intact_batches(phase, rows, metrics, universe, date):
+    """Compare the request ledger to the original plan, independent of arrival order."""
+    import close_research
+    try:
+        keys = [(s['ex'],s['code']) for s in universe]
+        if phase == 'close_reference_C':
+            affected = [tuple(k.split(':',1)) for k in metrics['affected_symbols']]
+            if len(set(affected)) != len(affected) or not set(affected) <= set(keys):
+                return False
+            keys = close_research.ordered_symbols(affected, 'C')
+        elif phase == 'close_reference_B' and date >= close_research.START_DATE:
+            keys = close_research.ordered_symbols(keys, 'B')
+        size = metrics['batch_size']
+        if type(size) is not int or size <= 0:
+            return False
+        plan = [keys[i:i+size] for i in range(0,len(keys),size)]
+        if len(plan) != len(rows) or metrics['batch_count'] != len(plan):
+            return False
+        for i,r in enumerate(sorted(rows,key=lambda r:r['batch_no'])):
+            if (r['batch_no'] != i+1 or r['expected_count'] != len(plan[i]) or
+                    [(s['ex'],s['code']) for s in r['symbols']] != plan[i]):
+                return False
+            for item in (r.get('response') or {}).get('msgArray',[]):
+                if item.get('c') and (item.get('ex'),item['c']) not in plan[i]:
+                    return False
+        return True
+    except (ValueError,KeyError,TypeError,AttributeError):
+        return False
+
+
 def classify(output, summary):
     errors, warnings, phases = [], [], {}
     date = summary.get('trade_date')
@@ -35,6 +65,9 @@ def classify(output, summary):
     required = ['preclose','pre_reference_A','pre_reference_B','close_reference_A','close_reference_B']
     if summary.get('pre_reference_C_enabled'): required.append('pre_reference_C')
     if summary.get('close_reference_C_enabled'): required.append('close_reference_C')
+    # Older archives lack batch metadata. Once present, require it across the plan.
+    ledger = any(isinstance(m,dict) and ('batch_count' in m or 'batch_size' in m)
+                 for m in summary.get('snapshots',{}).values())
     for phase in required:
         rows = read(phase+'_raw.jsonl', True)
         metrics = summary.get('snapshots', {}).get(phase, {})
@@ -42,6 +75,8 @@ def classify(output, summary):
             if metrics['status'].startswith('BLOCKED'):
                 warnings.append({'phase':phase,'reason':'TARGETED_C_BLOCKED_HTTP_403_429'})
             continue
+        if ledger and metrics.get("status") != "NOT_SAMPLED" and not intact_batches(phase, rows or [], metrics, universe, date):
+            errors.append({'phase':phase,'reason':'RAW_BATCH_PLAN_MISMATCH'})
         usable, seen, phase_errors = 0, set(), []
         for row in rows or []:
             if row.get('phase') != phase:

@@ -102,20 +102,23 @@ class CompletionTests(unittest.TestCase):
         (self.out/'research_candidates.json').unlink()
         self.assertEqual(self.classify()['exit_code'],1)
 
-    def controller(self,side_effect=None,code=0,publication_error=None):
+    def controller(self,side_effect=None,code=0,publication_error=None,diagnostic_error=None):
         now=probe.target(DAY,'13:00:00')
         def live(out):
             if side_effect:raise side_effect
             self.write('run_summary.json',{**self.summary,'status':'partial','capture_outcome':'CAPTURE_PARTIAL'})
             return code
-        with patch.object(probe,'now_tpe',return_value=now),patch.object(run_control,'receipt'), \
+        with patch.object(probe,'now_tpe',return_value=now),patch.object(run_control,'receipt',side_effect=diagnostic_error), \
              patch.object(run_control,'read_state',return_value=({},None)),patch.object(run_control,'claim_capture',return_value=(True,{},None)), \
              patch.object(run_control,'calendar_state',return_value={'is_trading_day':True}), \
-             patch.object(run_control,'publish'),patch.object(run_control,'merge_state') as merge, \
+             patch.object(run_control,'publish',side_effect=diagnostic_error),patch.object(run_control,'merge_state') as merge, \
              patch.object(probe,'live',side_effect=live), \
              patch.object(run_control.candidate_publication,'publish_live',return_value={'status':'PUBLISHED'},side_effect=publication_error), \
              patch.dict(os.environ,{'GITHUB_EVENT_NAME':'workflow_dispatch','RUNNER_STARTED_AT':now.isoformat(),'GITHUB_RUN_ID':'test'}):
             return run_control.run('live',self.out),merge
+
+    def test_receipt_and_issue_outage_preserves_live_path(self):
+        self.assertEqual(self.controller(diagnostic_error=TimeoutError('offline'))[0],0)
 
     def test_controller_keeps_partial_success_exit_zero(self):
         self.assertEqual(self.controller()[0],0)

@@ -175,6 +175,10 @@ def enrich(payload, official, checked_at, validation_run_id):
         off = by_key.get((row['ex'],row['code']),{})
         ready = source.get('status') == 'AVAILABLE_SAME_DATE' and source.get('response_date') == date.replace('-','') and off.get('official_date') == date
         price = freshness.decimal_value(off.get('official_close')) if ready else None
+        row['official_attempt_at'] = checked_at
+        row['official_attempt_status'] = 'AVAILABLE' if price is not None else 'UNAVAILABLE' if ready else 'PENDING'
+        if price is None and row.get('official_price_result') in ('MATCH','MISMATCH') and row.get('official_close') is not None:
+            continue
         row['official_price_result'] = 'PENDING' if not ready else 'UNAVAILABLE' if price is None else 'MATCH' if price == Decimal(row['P_close']) else 'MISMATCH'
         row['official_close'] = str(price) if price is not None else None
         row['postmarket_verified_at'] = checked_at

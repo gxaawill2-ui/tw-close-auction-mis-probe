@@ -179,6 +179,12 @@ class PublicationTests(unittest.TestCase):
         self.assertTrue(all(r['official_price_result']=='MATCH' for r in out['candidate_list']))
         self.assertEqual([r['intraday_total_volume'] for r in out['candidate_list']],[r['intraday_total_volume'] for r in payload['candidate_list']])
         self.assertEqual(next(r for r in out['candidate_list'] if r['code']=='3259')['P_close_convergence_type'],'BC_converged')
+        retry=p.enrich(out,{'trade_date':DATE},DATE+'T16:00:00+08:00','retry')
+        for row in retry['candidate_list']:
+            self.assertEqual(row['official_price_result'],'MATCH')
+            self.assertEqual(row['official_attempt_status'],'PENDING')
+            self.assertEqual(row['postmarket_verified_at'],DATE+'T15:20:00+08:00')
+            self.assertEqual(row['volume_evidence']['official_daily_shares'],'999999')
         official['sources'][1]['response_date']='20261007'
         out=p.enrich(payload,official,DATE+'T15:20:00+08:00','official')
         self.assertTrue(all(r['official_price_result']=='PENDING' for r in out['candidate_list'] if r['ex']=='otc'))

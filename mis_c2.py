@@ -105,10 +105,13 @@ def http_record(request,output,*,clock,ctx=None,child_target=None):
     with tempfile.TemporaryDirectory(prefix='c2-http-',dir=directory) as tmp:
         path=Path(tmp)/'response.json'
         child=ctx.Process(target=child_target or _http_child,args=(request['symbols'],request['deadline'],path))
-        child.start();child.join(limit)
-        timed_out=child.is_alive()
-        if timed_out:child.terminate();child.join(.1)
-        if child.is_alive():child.kill();child.join(.1)
+        from bounded_reference import _stop
+        child.start()
+        try:
+            child.join(limit)
+            timed_out=child.is_alive()
+        finally:
+            _stop(child)
         if path.exists() and path.stat().st_size<=2_000_000:
             try:result=json.loads(path.read_text())
             except (OSError,ValueError):result={'error':'C2_CORRUPT_CHILD_RESULT'}
