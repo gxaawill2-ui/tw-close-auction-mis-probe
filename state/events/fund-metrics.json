@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-16T12:26:50+08:00",
+  "updated_at": "2026-12-16T19:47:27+08:00",
   "funds": [
     {
       "fund_code": "0050",
@@ -15,25 +15,25 @@
     },
     {
       "fund_code": "0051",
-      "fund_aum": 2810533294.0,
+      "fund_aum": 2908825184.0,
       "currency": "TWD",
-      "aum_as_of": "2026-12-15",
+      "aum_as_of": "2026-12-16",
       "aum_date_basis": "NAV_VALUATION_DATE_IN_SAME_OFFICIAL_PCF",
-      "source_uploaded_at": "2026-12-15T16:57:57+08:00",
-      "information_available_as_of": "2026-12-16T03:33:57+08:00",
-      "last_checked_at": "2026-12-16T12:26:45+08:00",
+      "source_uploaded_at": "2026-12-16T16:25:00+08:00",
+      "information_available_as_of": "2026-12-16T19:47:21+08:00",
+      "last_checked_at": "2026-12-16T19:47:21+08:00",
       "source_url": "https://www.yuantaetfs.com/tradeInfo/pcf/0051",
       "evidence_kind": "OFFICIAL_ISSUER_PCF_NET_ASSETS; NOT_ORDER_AMOUNT"
     },
     {
       "fund_code": "0056",
-      "fund_aum": 686167812487.0,
+      "fund_aum": 699416589437.0,
       "currency": "TWD",
-      "aum_as_of": "2026-12-15",
+      "aum_as_of": "2026-12-16",
       "aum_date_basis": "NAV_VALUATION_DATE_IN_SAME_OFFICIAL_PCF",
-      "source_uploaded_at": "2026-12-15T16:32:25+08:00",
-      "information_available_as_of": "2026-12-16T03:34:03+08:00",
-      "last_checked_at": "2026-12-16T12:26:50+08:00",
+      "source_uploaded_at": "2026-12-16T16:29:52+08:00",
+      "information_available_as_of": "2026-12-16T19:47:27+08:00",
+      "last_checked_at": "2026-12-16T19:47:27+08:00",
       "source_url": "https://www.yuantaetfs.com/tradeInfo/pcf/0056",
       "evidence_kind": "OFFICIAL_ISSUER_PCF_NET_ASSETS; NOT_ORDER_AMOUNT"
     }
