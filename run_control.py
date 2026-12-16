@@ -51,6 +51,9 @@ def merge_state(path, patch, expected_owner=None):
     # silently overwrite each other's newer state.
     for _ in range(4):
         current,sha = read_state(path)
+        if path.startswith('state/health/') and current.get('checked_at') and patch.get('checked_at'):
+            if datetime.fromisoformat(current['checked_at']) >= datetime.fromisoformat(patch['checked_at']):
+                return current
         if expected_owner is not None and str(current.get('capture_owner_run_id') or current.get('run_id')) != str(expected_owner):
             return current
         if path.startswith('state/live/') and current.get('capture_owner_run_id'):
@@ -531,12 +534,33 @@ def health(output, receipt_error=None):
                 'status':'failed_incomplete','error':'No completion by 13:40 health check',
                 'watchdog_at':probe.iso()},expected_owner=owner))
     attempt('save_health',lambda:merge_state('state/health/'+date+'.json',{
-        **summary,'monitor_errors':errors.copy()}))
+        **summary,'monitor_errors':errors.copy(),'source':'HEALTH_WORKFLOW'}))
     checkpoint()
     attempt('publish_status_issue',publish)
     checkpoint()
     print(json.dumps({'health':summary,'monitor_errors':errors},ensure_ascii=False),flush=True)
     return 1 if errors else 0
+
+
+def completion_health(date,run_id):
+    # Read persisted evidence after publication, never invoke watchdog or collector.
+    import schedule_health
+    now=probe.now_tpe()
+    if now.date().isoformat()!=date:
+        return
+    record,_=read_state(live_path(date))
+    if str(record.get('run_id'))!=str(run_id) or record.get('trade_date')!=date:
+        return
+    candidates,_=read_state('state/candidates/'+date+'.json')
+    calendar,_=read_state('state/calendars/'+date[:4]+'.json')
+    errors=[]
+    try:
+        runs=api(schedule_health.run_query(now))
+    except Exception as exc:
+        errors.append({'stage':'live_run_lookup','error_type':type(exc).__name__})
+        runs=None
+    summary=schedule_health.summarize(now,calendar,record,candidates,runs)
+    merge_state('state/health/'+date+'.json',dict(summary,monitor_errors=errors,source='LIVE_COMPLETION'))
 
 
 def diagnostic(action):
@@ -716,6 +740,8 @@ def _run(mode, output):
             if candidate_publication_result:
                 patch['candidate_publication']=candidate_publication_result
             merge_state(live_path(date),patch)
+        if mode=='live':
+            diagnostic(lambda:completion_health(date,run_id))
         diagnostic(publish)
         (output/'controller_status.json').write_text(json.dumps({'mode':mode,'exit_code':code,
             'status_errors':status_errors,'finished_at':probe.iso()},ensure_ascii=False,indent=2))

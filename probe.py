@@ -241,11 +241,14 @@ def rolling_fetch(groups, deadline, targeted):
                 item = next(waiting, None)
                 if item is None:
                     break
+                optional_pre = targeted and deadline and deadline.hour==13 and deadline.minute==29
                 if targeted and deadline and now_tpe() >= deadline:
                     stopped = True
                     break
                 _, group = item
-                future = pool.submit(fetch_mis, group, 1, 20, deadline)
+                # Do not spend the last pre-close seconds retrying one bad group.
+                preserve_queue = optional_pre and item[0] < len(groups)
+                future = pool.submit(fetch_mis, group, 0 if preserve_queue else 1, 20, deadline)
                 active[future] = item
             if not active:
                 return
@@ -325,7 +328,7 @@ def snapshot(phase: str, planned: datetime, universe: list[dict], output: Path, 
     return {"records": records, "metrics": metrics}
 
 
-def reference_capture(phase, date, universe, output, deadline):
+def reference_capture(phase, date, universe, output, deadline, plans=()):
     planned = target(date, convergence.reference_times(date)[phase])
     wait_until(planned)
     if now_tpe() > planned+timedelta(milliseconds=750):
@@ -341,6 +344,9 @@ def reference_capture(phase, date, universe, output, deadline):
         (output/(phase+'_raw.jsonl')).write_text(''.join(json.dumps(r, ensure_ascii=False)+'\n' for r in rows))
         return {'records': rows, 'metrics': {'phase': phase, 'status': 'NOT_SAMPLED',
                 'success_count': 0, 'stock_universe_count': len(universe), 'symbol_set_equal': False}}
+    if phase=='pre_reference_C' and plans:
+        import bounded_reference
+        return bounded_reference.capture(phase,planned,universe,output,target(date,deadline),dispatch=plans[0])
     return snapshot(phase, planned, universe, output, target(date, deadline))
 
 
@@ -571,7 +577,20 @@ def _live(output: Path) -> int:
     if date >= convergence.PRE_C_START_DATE:
         # C is a fixed reference, not optional work behind a retry queue.
         github_issue(issue_body("🟡 RUNNING", date, iso(runner_started), "pre_reference_C", len(universe)))
-        pre_c = reference_capture('pre_reference_C', date, universe, output, '13:29:30')
+        # Compute during the existing B/C gap only. Never wait for a plan.
+        plans = []
+        if pre_b['metrics'].get('batch_count') and now_tpe()<target(date,'13:28:59'):
+            import threading, bounded_reference
+            def prioritize():
+                try:
+                    plans.append(bounded_reference.plan_c(date,[pre_a,pre_b],universe,probe_rows,BATCH_SIZE))
+                except Exception as exc:
+                    print('C_PLAN_FALLBACK',type(exc).__name__)
+            try:
+                threading.Thread(target=prioritize,daemon=True).start()
+            except RuntimeError:
+                pass
+        pre_c = reference_capture('pre_reference_C', date, universe, output, '13:29:30',plans)
         import bounded_pre_retry
         pre_retries = bounded_pre_retry.capture(date, [pre_a,pre_b,pre_c], output)
     else:
@@ -592,6 +611,8 @@ def _live(output: Path) -> int:
     close_c = None
     if live_close_research:
         affected = close_research.affected(date,[close_a,close_b],universe,probe_rows)
+        extra = close_research.spare_checks(date,close_b,universe,affected,BATCH_SIZE)
+        affected = affected + extra
         throttled = any(r.get('http_status') in (403,429) for s in (close_a,close_b) for r in s['records'])
         if affected and not throttled:
             github_issue(issue_body("🟡 RUNNING",date,iso(runner_started),'close_reference_C',len(universe)))
@@ -602,6 +623,7 @@ def _live(output: Path) -> int:
             close_c = {'records':[],'metrics':{'phase':'close_reference_C',
                 'status':'BLOCKED_HTTP_403_429' if throttled else 'NOT_REQUIRED',
                 'success_count':0,'stock_universe_count':0,'symbol_set_equal':not throttled}}
+        close_c['metrics']['spare_check_count']=len(extra)
         close_c['metrics']['affected_symbols']=[s['ex']+':'+s['code'] for s in affected]
         close_retries = []  # One bounded targeted C replaces repeated same-key close retries.
     else:

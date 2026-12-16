@@ -31,6 +31,28 @@ def request_budget(remaining, batches):
                                            max(1, math.ceil(batches/CONCURRENCY))))
 
 
+def plan_c(date, snapshots, universe, probes, size):
+    """Prioritize whole original batches. No re-keying or quote substitution."""
+    import convergence
+    missing = convergence.unresolved(date,snapshots,universe,'pre',probes)
+    keys = {(s['ex'],s['code']) for s in missing}
+    scores = [sum((s['ex'],s['code']) in keys for s in universe[i:i+size])
+              for i in range(0,len(universe),size)]
+    order = sorted(range(len(scores)), key=lambda i:-scores[i])
+    times = [r['latency_ms']/1000 for shot in snapshots for r in shot['records']
+             if not r.get('error') and r.get('http_status')==200 and r.get('latency_ms',0)>0]
+    typical = statistics.median(times) if len(times)>=CONCURRENCY else 0
+    return {'order':order, 'unresolved_per_batch':scores, 'ab_median_seconds':typical}
+
+
+def first_wave_budget(fair, typical):
+    # Borrow at most 1.6 seconds from later waves. The overall cutoff and
+    # optional retry reserve are fixed. No borrowing on a short clock.
+    if typical <= fair or fair < 3.9:
+        return fair
+    return min(MAX_REQUEST_SECONDS, fair+1.6, typical+.45)
+
+
 def _atomic(path, value):
     temp = Path(str(path)+'.tmp')
     with temp.open('w', encoding='utf-8') as file:
@@ -59,7 +81,7 @@ def _stop(child):
 
 
 def capture(phase, planned, universe, output, deadline, *, ctx=None, child_target=None,
-            clock=None, monotonic=None, sleep=None):
+            clock=None, monotonic=None, sleep=None, dispatch=None):
     import probe
     clock = clock or probe.now_tpe; tick = monotonic or time.monotonic
     sleep = sleep or time.sleep; ctx = ctx or multiprocessing.get_context('spawn')
@@ -71,6 +93,11 @@ def capture(phase, planned, universe, output, deadline, *, ctx=None, child_targe
     dispatch_end = start_tick+max(0.,seconds-SHUTDOWN_RESERVE)
     directory = output/('reference-worker-'+phase+'-'+uuid.uuid4().hex); directory.mkdir()
     groups = [universe[i:i+probe.BATCH_SIZE] for i in range(0,len(universe),probe.BATCH_SIZE)]
+    order = list(range(len(groups)))
+    if phase == 'pre_reference_C' and dispatch and sorted(dispatch['order']) == order:
+        order = dispatch['order']
+    else:
+        dispatch = None
     records = []; active = {}; next_batch = 0; blocked = False; no_budget = False
     raw = output/(phase+'_raw.jsonl'); raw.touch(exist_ok=False)
     queued_at = probe.iso(started)
@@ -126,8 +153,10 @@ def capture(phase, planned, universe, output, deadline, *, ctx=None, child_targe
                     finish(index,job,forced=job[0].is_alive()); del active[index]
                 break
             while next_batch<len(groups) and len(active)<CONCURRENCY and tick()<dispatch_end and not blocked:
-                index=next_batch
-                limit=request_budget(start_tick+seconds-tick(),len(groups)-index+len(active))
+                index=order[next_batch]
+                limit=request_budget(start_tick+seconds-tick(),len(groups)-next_batch+len(active))
+                if dispatch and next_batch<CONCURRENCY and dispatch['unresolved_per_batch'][index]:
+                    limit=first_wave_budget(limit,dispatch['ab_median_seconds'])
                 if limit<MIN_REQUEST_SECONDS:
                     no_budget=True; break
                 next_batch+=1; group=groups[index]
@@ -147,7 +176,7 @@ def capture(phase, planned, universe, output, deadline, *, ctx=None, child_targe
         for job in active.values(): _stop(job[0])
     # Unsent work remains a mandatory execution failure. This is deliberately
     # the existing fatal code, never disguised as a completed HTTP attempt.
-    for index in range(next_batch,len(groups)):
+    for index in order[next_batch:]:
         stamp=probe.iso(clock())
         retain(index,groups[index],probe.FetchResult(stamp,stamp,0,None,0,'CAPTURE_DEADLINE_NO_REQUEST',None,None),
                {'queued_at':queued_at,'not_sent_reason':'HTTP_403_429' if blocked else 'PHASE_DEADLINE'})
@@ -176,4 +205,8 @@ def capture(phase, planned, universe, output, deadline, *, ctx=None, child_targe
              'average_batch_ms':round(statistics.mean(latencies),1) if latencies else None,
              'median_batch_ms':round(statistics.median(latencies),1) if latencies else None,
              'p95_batch_ms':latencies[max(0,math.ceil(len(latencies)*.95)-1)] if latencies else None}
+    if dispatch:
+        metrics['dispatch_batch_numbers']=[i+1 for i in order]
+        metrics['ab_median_seconds']=dispatch['ab_median_seconds']
+        metrics['unresolved_per_batch']=dispatch['unresolved_per_batch']
     return {'records':records,'metrics':metrics}

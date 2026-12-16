@@ -116,6 +116,36 @@ def affected(date, snapshots, universe, probes=()):
     return result
 
 
+def spare_checks(date, close_b, universe, affected, size):
+    """Use only free slots in an existing C batch. Quote hints are routing only."""
+    spare = (-len(affected)) % size
+    if not spare:
+        return []
+    used = {(s['ex'],s['code']) for s in affected}
+    suspect = {}
+    for row in close_b['records']:
+        if row.get('error') or row.get('http_status')!=200:
+            continue
+        for item in (row.get('response') or {}).get('msgArray',[]):
+            trade = item.get('trade') or {}
+            key = (item.get('ex'),item.get('c'))
+            if (key in used or item.get('d')!=date.replace('-','') or
+                    not isinstance(trade,dict) or not ('09:00:00' <= str(trade.get('t')) < '13:25:00')):
+                continue
+            try:
+                price = f.decimal_value(trade.get('z'))
+                indicative = f.decimal_value(item.get('pz'))
+                size_hint = f.decimal_value(item.get('ps'))
+                if price and indicative and size_hint and size_hint>0 and indicative>0 and price!=indicative:
+                    suspect[key]=0
+                elif str(item.get('ip'))=='4':
+                    suspect[key]=1
+            except (TypeError, ValueError, ArithmeticError):
+                continue
+    rank = lambda s:suspect[(s['ex'],s['code'])]
+    return sorted([s for s in universe if (s['ex'],s['code']) in suspect],key=rank)[:spare]
+
+
 def ordered_symbols(universe, label):
     """Change only cache-key grouping/order; fixed batch size/concurrency remain."""
     values = list(universe)

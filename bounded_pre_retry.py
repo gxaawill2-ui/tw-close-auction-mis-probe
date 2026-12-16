@@ -26,7 +26,7 @@ def _worker(plan_path, directory):
     def journalled(*args,**kwargs):return original(*args,**kwargs,retry_journal='retry_journal.jsonl')
     probe.snapshot=journalled
     # Unchanged freshness, affected-stock selection, 50-symbol batches,
-    # concurrency=5, HTTP retry policy and 403/429 stop policy.
+    # concurrency=5 and 403/429 stop policy. Prioritize untouched groups.
     probe.targeted_retries('pre',plan['date'],snapshots,universe,directory,probes,
                           stop_at=plan['deadline'].split('T')[1].split('+')[0])
 
@@ -59,7 +59,10 @@ def capture(date, snapshots, output, *, clock=None, ctx=None, child_target=None,
     child=ctx.Process(target=child_target or _worker,args=(str(plan_path),str(directory)),daemon=True)
     try:
         child.start()
-        child.join(max(0,seconds-RESERVE_SECONDS-(time.monotonic()-tick)))
+        # Spend part of the existing cleanup reserve draining completed writes.
+        # The child HTTP deadline and parent receipt cutoff remain unchanged.
+        grace=min(.25,RESERVE_SECONDS/4)
+        child.join(max(0,seconds-RESERVE_SECONDS+grace-(time.monotonic()-tick)))
         if child.is_alive():
             event['forced_termination']=True;child.terminate();child.join(.1)
         if child.is_alive():child.kill();child.join(.1)
@@ -102,4 +105,6 @@ def capture(date, snapshots, output, *, clock=None, ctx=None, child_target=None,
     if not records:return []
     return [{'records':records,'metrics':{'phase':'pre_targeted_retry','status':event['status'],
              'retry_round':1,'stock_universe_count':len({(s['ex'],s['code']) for r in records for s in r['symbols']}),
+             'preserved_batches':len(records),
+             'completed_symbols':sum(r.get('returned_count',0) for r in records if not r.get('error')),
              'hard_budget_seconds':seconds,'forced_termination':event['forced_termination']}}]
