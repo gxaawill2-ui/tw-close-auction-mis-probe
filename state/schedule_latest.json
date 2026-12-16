@@ -1,10 +1,10 @@
 {
   "event": "schedule",
   "cron": "",
-  "run_id": "49703546248",
-  "runner_started_at": "2026-12-16T10:40:31.826+08:00",
-  "received_at": "2026-12-16T10:40:31.826+08:00",
-  "updated_at": "2026-12-16T10:40:33.586+08:00",
+  "run_id": "49705934958",
+  "runner_started_at": "2026-12-16T10:57:55.647+08:00",
+  "received_at": "2026-12-16T10:57:55.647+08:00",
+  "updated_at": "2026-12-16T10:57:57.460+08:00",
   "declared_source": "manual",
   "source_verified": false,
   "mode": null
