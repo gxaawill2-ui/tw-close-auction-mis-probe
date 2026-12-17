@@ -1,7 +1,7 @@
 {
   "trade_date": "2026-12-17",
-  "checked_at": "2026-12-17T17:50:29.567+08:00",
-  "run_id": "50024705683",
+  "checked_at": "2026-12-17T21:50:46.570+08:00",
+  "run_id": "50068264422",
   "status": "SAME_DATE_COMPARISON_ONLY",
   "publication_observations": [
     {
@@ -90,10 +90,34 @@
           "response_date": "20261217"
         }
       ]
+    },
+    {
+      "checked_at": "2026-12-17T21:50:46.570+08:00",
+      "status": "SAME_DATE_COMPARISON_ONLY",
+      "sources": [
+        {
+          "ex": "tse",
+          "url": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20261217&type=ALLBUT0999&response=json",
+          "checked_at": "2026-12-17T21:50:50.398+08:00",
+          "http_status": 200,
+          "status": "AVAILABLE_SAME_DATE",
+          "row_count": 1401,
+          "response_date": "20261217"
+        },
+        {
+          "ex": "otc",
+          "url": "https://www.tpex.org.tw/www/zh-tw/afterTrading/dailyQuotes?date=2026%2F12%2F17&response=json",
+          "checked_at": "2026-12-17T21:50:51.957+08:00",
+          "http_status": 200,
+          "status": "AVAILABLE_SAME_DATE",
+          "row_count": 13771,
+          "response_date": "20261217"
+        }
+      ]
     }
   ],
   "publication_timing_note": "Only observed checks bound availability; exact release time is not assumed.",
-  "updated_at": "2026-12-17T17:51:22.182+08:00",
+  "updated_at": "2026-12-17T21:52:26.331+08:00",
   "source_capture_run_id": "49980136085",
   "source_capture_artifact_id": 17084182628,
   "official_validation": "SAME_DATE_COMPARISON_ONLY",
@@ -104,7 +128,7 @@
     {
       "ex": "tse",
       "url": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20261217&type=ALLBUT0999&response=json",
-      "checked_at": "2026-12-17T17:50:34.713+08:00",
+      "checked_at": "2026-12-17T21:50:50.398+08:00",
       "http_status": 200,
       "status": "AVAILABLE_SAME_DATE",
       "row_count": 1401,
@@ -113,7 +137,7 @@
     {
       "ex": "otc",
       "url": "https://www.tpex.org.tw/www/zh-tw/afterTrading/dailyQuotes?date=2026%2F12%2F17&response=json",
-      "checked_at": "2026-12-17T17:50:36.565+08:00",
+      "checked_at": "2026-12-17T21:50:51.957+08:00",
       "http_status": 200,
       "status": "AVAILABLE_SAME_DATE",
       "row_count": 13771,
@@ -169,13 +193,13 @@
   },
   "candidate_status": "RESEARCH_ONLY",
   "candidate_count": 7,
-  "artifact": "mis-validation-50024705683",
+  "artifact": "mis-validation-50068264422",
   "candidate_publication": {
     "status": "PUBLISHED",
     "idempotent": false,
     "path": "state/candidates/2026-12-17.json",
     "revision": 2,
     "published_at": "2026-12-17T13:34:31.317+08:00",
-    "commit_sha": "e40cf54143bb1aceb980e8dc96465433fafafcbb"
+    "commit_sha": "d70735072cbc7e0f1a03f5e1dbc697a1ee7214a3"
   }
 }
