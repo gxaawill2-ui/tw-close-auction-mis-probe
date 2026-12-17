@@ -23,12 +23,26 @@ def _worker(plan_path, directory):
     universe=json.loads(Path(plan['universe']).read_text())
     probes=[json.loads(line) for line in Path(plan['probes']).read_text().splitlines() if line.strip()]
     original=probe.snapshot
-    def journalled(*args,**kwargs):return original(*args,**kwargs,retry_journal='retry_journal.jsonl')
+    def journalled(*args,**kwargs):
+        if plan.get('receive_until'):
+            kwargs['receive_until']=probe.freshness.parsed_time(plan['receive_until'])
+        return original(*args,**kwargs,retry_journal='retry_journal.jsonl')
     probe.snapshot=journalled
     # Unchanged freshness, affected-stock selection, 50-symbol batches,
     # concurrency=5 and 403/429 stop policy. Prioritize untouched groups.
     probe.targeted_retries('pre',plan['date'],snapshots,universe,directory,probes,
                           stop_at=plan['deadline'].split('T')[1].split('+')[0])
+
+
+def drain_budget(snapshots, end, cutoff):
+    # A full stalled wave justifies draining in-flight reads. Never lend
+    # this time to the dispatch loop, another retry or the next phase.
+    for snap in snapshots:
+        if snap['metrics']['phase'] == 'pre_reference_B':
+            failed=sum(r.get('error')=='REQUEST_HARD_TIMEOUT' for r in snap['records'])
+            if failed >= 8:
+                return max(0., min(8., (cutoff-end).total_seconds()))
+    return 0.
 
 
 def capture(date, snapshots, output, *, clock=None, ctx=None, child_target=None,
@@ -37,9 +51,13 @@ def capture(date, snapshots, output, *, clock=None, ctx=None, child_target=None,
     clock=clock or probe.now_tpe;output=Path(output)
     started=clock();tick=time.monotonic()
     end=min(probe.target(date,probe.convergence.DEADLINES['pre']),started+timedelta(seconds=max_seconds))
+    dispatch_end=end-timedelta(seconds=RESERVE_SECONDS)
+    extra=drain_budget(snapshots,end,probe.target(date,probe.convergence.DEADLINES['pre'])) if max_seconds==MAX_SECONDS else 0
+    end+=timedelta(seconds=extra)
     seconds=max(0,(end-started).total_seconds())
     event={'scope':'OPTIONAL_PRE_RETRY_AFTER_C','started_at':started.isoformat(),
-           'deadline':end.isoformat(),'max_seconds':max_seconds,'status':'SKIPPED_NO_BUDGET',
+           'deadline':end.isoformat(),'max_seconds':max_seconds+extra,
+           'dispatch_until':dispatch_end.isoformat(),'drain_seconds':extra,'status':'SKIPPED_NO_BUDGET',
            'forced_termination':False,'records_preserved':0}
     def log():
         event['finished_at']=clock().isoformat();event['wall_seconds']=round(time.monotonic()-tick,6)
@@ -54,13 +72,15 @@ def capture(date, snapshots, output, *, clock=None, ctx=None, child_target=None,
     plan={'date':date,'deadline':child_end.isoformat(),
           'references':[str((output/(s['metrics']['phase']+'_raw.jsonl')).resolve()) for s in snapshots],
           'universe':str((output/'universe.json').resolve()),'probes':str((output/'probe_raw.jsonl').resolve())}
+    if extra:
+        plan.update(deadline=dispatch_end.isoformat(),receive_until=child_end.isoformat())
     plan_path=directory/'plan.json';plan_path.write_text(json.dumps(plan))
     ctx=ctx or multiprocessing.get_context('spawn')
     child=ctx.Process(target=child_target or _worker,args=(str(plan_path),str(directory)),daemon=True)
     try:
         child.start()
         # Spend part of the existing cleanup reserve draining completed writes.
-        # The child HTTP deadline and parent receipt cutoff remain unchanged.
+        # Never overrun the original absolute pre-close cutoff.
         grace=min(.25,RESERVE_SECONDS/4)
         child.join(max(0,seconds-RESERVE_SECONDS+grace-(time.monotonic()-tick)))
         if child.is_alive():

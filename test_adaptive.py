@@ -85,3 +85,38 @@ class AdaptiveTests(unittest.TestCase):
         with patch.object(control,'read_state',return_value=({'checked_at':fixtures.clock().isoformat()},'sha')),patch.object(control,'api') as api:
             control.merge_state('state/health/'+fixtures.DATE+'.json',{'checked_at':fixtures.clock('09:00:00').isoformat()})
             api.assert_not_called()
+
+class RetryDrainTest(unittest.TestCase):
+    def test_budget_clamped_and_only_after_stalled_wave(self):
+        from bounded_pre_retry import drain_budget
+        cutoff=probe.target(sim.DAY,'13:29:30')
+        def budget(n, end):
+            shot={'metrics':{'phase':'pre_reference_B'},
+                  'records':[{'error':'REQUEST_HARD_TIMEOUT'}]*n}
+            return drain_budget([shot],probe.target(sim.DAY,end),cutoff)
+        self.assertEqual(budget(7,'13:29:15'),0)
+        self.assertEqual(budget(36,'13:29:18'),8)
+        self.assertEqual(budget(36,'13:29:28'),2)
+        self.assertEqual(budget(36,'13:29:30'),0)
+
+    def test_drain_does_not_start_queued_groups_or_retry(self):
+        start=probe.target(sim.DAY,'13:29:17')
+        stop=probe.target(sim.DAY,'13:29:18')
+        end=probe.target(sim.DAY,'13:29:26')
+        clock=[start]
+        def response(*args):
+            clock[0]=probe.target(sim.DAY,'13:29:19')
+            return 200,b'{"rtcode":"0000","msgArray":[]}'
+        with patch.object(probe,'CONCURRENCY',1), patch.object(probe,'now_tpe',side_effect=lambda:clock[0]), patch.object(probe,'get_bytes',side_effect=response) as http:
+            rows=list(probe.rolling_fetch([sim.SYMBOLS[:1]]*3,stop,True,end))
+            self.assertEqual(len(rows),1)
+            self.assertIsNone(rows[0][2].error)
+            self.assertEqual(probe.fetch_mis(sim.SYMBOLS[:1],0,20,end,dispatch_until=stop).error,'CAPTURE_DEADLINE_NO_REQUEST')
+            self.assertEqual(http.call_count,1)
+
+    def test_late_drain_still_rejected(self):
+        stop=probe.target(sim.DAY,'13:29:18')
+        end=probe.target(sim.DAY,'13:29:26')
+        with patch.object(probe,'now_tpe',side_effect=[probe.target(sim.DAY,'13:29:17'),probe.target(sim.DAY,'13:29:27')]), patch.object(probe,'get_bytes',return_value=(200,b'{"rtcode":"0000"}')):
+            result=probe.fetch_mis(sim.SYMBOLS[:1],0,20,end,dispatch_until=stop)
+        self.assertEqual(result.error,'RESPONSE_AFTER_CAPTURE_DEADLINE')

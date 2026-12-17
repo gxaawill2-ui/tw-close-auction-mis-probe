@@ -158,12 +158,12 @@ class FetchResult:
     attempts: list[dict] = field(default_factory=list)
 
 
-def fetch_mis(symbols: list[dict], retry: int = 1, timeout: int = 20, deadline: datetime | None = None) -> FetchResult:
+def fetch_mis(symbols: list[dict], retry: int = 1, timeout: int = 20, deadline: datetime | None = None, *, dispatch_until=None) -> FetchResult:
     last: FetchResult | None = None
     attempts = []
     for attempt in range(retry + 1):
         started = now_tpe()
-        if deadline and started >= deadline:
+        if (deadline and started >= deadline) or (dispatch_until and started >= dispatch_until):
             return FetchResult(iso(started),iso(started),0,None,attempt,
                                'CAPTURE_DEADLINE_NO_REQUEST',None,None,list(attempts))
         tick = time.monotonic()
@@ -230,7 +230,7 @@ def analyze(symbols: list[dict], result: FetchResult) -> dict:
             "duplicate": duplicate, "empty": empty}
 
 
-def rolling_fetch(groups, deadline, targeted):
+def rolling_fetch(groups, deadline, targeted, receive_until=None):
     """No unbounded retry queue. Dispatch only when a worker becomes free."""
     waiting = iter(enumerate(groups, 1))
     active = {}
@@ -248,7 +248,10 @@ def rolling_fetch(groups, deadline, targeted):
                 _, group = item
                 # Do not spend the last pre-close seconds retrying one bad group.
                 preserve_queue = optional_pre and item[0] < len(groups)
-                future = pool.submit(fetch_mis, group, 0 if preserve_queue else 1, 20, deadline)
+                if optional_pre and receive_until is not None:
+                    future = pool.submit(fetch_mis, group, 0, 20, receive_until, dispatch_until=deadline)
+                else:
+                    future = pool.submit(fetch_mis, group, 0 if preserve_queue else 1, 20, deadline)
                 active[future] = item
             if not active:
                 return
@@ -260,7 +263,7 @@ def rolling_fetch(groups, deadline, targeted):
                 yield (*active.pop(future), result)
 
 
-def snapshot(phase: str, planned: datetime, universe: list[dict], output: Path, deadline: datetime | None = None, *, retry_journal: str | None = None) -> dict:
+def snapshot(phase: str, planned: datetime, universe: list[dict], output: Path, deadline: datetime | None = None, *, retry_journal: str | None = None, receive_until=None) -> dict:
     if phase in ('pre_reference_B', 'pre_reference_C'):
         import bounded_reference
         return bounded_reference.capture(phase, planned, universe, output, deadline)
@@ -279,7 +282,7 @@ def snapshot(phase: str, planned: datetime, universe: list[dict], output: Path, 
             deadline -= timedelta(seconds=2)
         records = bounded_phase.collect(phase, [(planned,g) for g in groups], output, deadline)
     else:
-        for batch_no, group, result in rolling_fetch(groups, deadline, targeted):
+        for batch_no, group, result in rolling_fetch(groups, deadline, targeted, receive_until):
             row = {"phase":phase, "planned_at":iso(planned), "batch_no":batch_no,
                    "expected_count":len(group), "symbols":group, **asdict(result)}
             row.update(analyze(group,result))

@@ -380,8 +380,16 @@ def build_report(date, snapshots, probes, universe, official, close_research_ena
     reference_records = [r for s in snapshots for r in s['records'] if (r.get('phase') or '').startswith(('pre_reference', 'close_reference', 'pre_targeted', 'close_targeted'))]
     stale_batches = []
     regression_batches = []
+    quality = {}
     for record in reference_records:
         rows = f.observations([record], date)
+        if record['phase'].startswith('pre_reference_'):
+            bucket = quality.setdefault(record['phase'], {})
+            for row in rows:
+                reason = rejection(row, date, 'pre') or 'eligible_observation'
+                key = reason if reason in ('eligible_observation','stale_cache','REQUEST_HARD_TIMEOUT',
+                    'MIS_EMPTY_BODY','CAPTURE_DEADLINE_NO_REQUEST','no_trade_or_incomplete_identity') else 'other_rejected'
+                bucket[key] = bucket.get(key,0)+1
         if any(rejection(r, date, 'pre' if r['phase'].startswith('pre_') else 'close') == 'stale_cache' for r in rows):
             stale_batches.append({'phase': record['phase'], 'batch_no': record.get('batch_no'), 'requested_at': record.get('requested_at')})
     for value in securities:
@@ -419,10 +427,13 @@ def build_report(date, snapshots, probes, universe, official, close_research_ena
     counts['p_before_unresolved_count'] = sum(v['p_before_convergence_status']!='p_before_converged_candidate' for v in securities)
     for ex in ('tse','otc'):
         counts['p_before_unresolved_'+ex+'_count']=sum(v['ex']==ex and v['p_before_convergence_status']!='p_before_converged_candidate' for v in securities)
-    reasons={'stale_cache':'stale_cache','server_time_regression':'server_time_regression',
+    counts['pre_reference_quality']=quality
+    reasons={'REQUEST_HARD_TIMEOUT':'hard_timeout','RESPONSE_AFTER_CAPTURE_DEADLINE':'late_response',
+             'MIS_EMPTY_BODY':'empty_response','CAPTURE_DEADLINE_NO_REQUEST':'not_sent',
+             'stale_cache':'stale_cache','server_time_regression':'server_time_regression',
              'no_trade_or_incomplete_identity':'missing_trade_fields','PROBE_CONFLICT':'inconsistent_trade_state',
              'not_converged':'unknown'}
-    categories = {k:0 for k in ('stale_cache','server_time_regression','inconsistent_trade_state',
+    categories = {k:0 for k in ('hard_timeout','late_response','empty_response','not_sent','stale_cache','server_time_regression','inconsistent_trade_state',
                               'no_trade_or_sparse_trade','missing_trade_fields','freshness_rule_too_strict','other','unknown')}
     for value in securities:
         if value['p_before_convergence_status']=='p_before_converged_candidate':continue
