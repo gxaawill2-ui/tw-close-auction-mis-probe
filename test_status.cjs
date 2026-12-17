@@ -70,3 +70,19 @@ test('diagnostic opens and refreshes automatically without manual controls',asyn
  assert.equal(document.getElementById('headline').textContent,'NON TRADING');
  assert.equal(document.getElementById('network').textContent,'');
 });
+
+test('C return count, eligible observations and stale rows remain distinct',()=>{
+ const live={trade_date:'2026-10-05',status:'partial',snapshots:{
+  pre_reference_C:{symbol_set_equal:true,stock_universe_count:1983,success_count:1983,
+   reference_quality:{eligible_observation:381,stale_cache:1600,no_trade_or_incomplete_identity:2}},
+  close_reference_C:{status:'NOT_REQUIRED',symbol_set_equal:true}}};
+ const refs=()=>s.model(now,{calendar,live}).references;
+ assert.equal(refs().length,6);
+ assert.match(refs()[2].status,/1983\/1983 · 有效觀察 381 · 過期 1600/);
+ assert.equal(refs()[5].status,'NOT_REQUIRED');
+ delete live.snapshots.pre_reference_C.reference_quality.stale_cache;
+ assert.doesNotMatch(refs()[2].status,/過期/);
+ delete live.snapshots.pre_reference_C;
+ live.reference_progress={pre_reference_C:{status:'in_progress',returned_count:50,eligible_observations:0,stale_observations:50}};
+ assert.match(refs()[2].status,/IN_PROGRESS · 50 · 有效觀察 0 · 過期 50/);
+});

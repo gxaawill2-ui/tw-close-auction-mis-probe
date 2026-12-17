@@ -46,7 +46,10 @@ def b_budget(remaining, outstanding):
 def plan_c(date, snapshots, universe, probes, size):
     """Prioritize whole original batches. No re-keying or quote substitution."""
     import convergence
-    missing = convergence.unresolved(date,snapshots,universe,'pre',probes)
+    singles = set()
+    missing = convergence.unresolved(date,snapshots,universe,'pre',probes,single_keys=singles)
+    recoverable = [sum((s['ex'],s['code']) in singles for s in universe[i:i+size])
+                   for i in range(0,len(universe),size)]
     keys = {(s['ex'],s['code']) for s in missing}
     scores = [sum((s['ex'],s['code']) in keys for s in universe[i:i+size])
               for i in range(0,len(universe),size)]
@@ -59,10 +62,14 @@ def plan_c(date, snapshots, universe, probes, size):
               and type(r.get('batch_no')) is int and 1 <= r['batch_no'] <= len(scores)}
     if len(failed) >= CONCURRENCY:
         order.sort(key=lambda i:(scores[i], failed.get(i,'')), reverse=True)
+    # One fresh observation can be confirmed by C. Two absent observations
+    # need a later retry as well. During widespread B stalls keep recency first.
+    if len(failed) < CONCURRENCY:
+        order.sort(key=lambda i:-recoverable[i])
     times = [r['latency_ms']/1000 for shot in snapshots for r in shot['records']
              if not r.get('error') and r.get('http_status')==200 and r.get('latency_ms',0)>0]
     typical = statistics.median(times) if len(times)>=CONCURRENCY else 0
-    return {'order':order, 'unresolved_per_batch':scores, 'ab_median_seconds':typical}
+    return {'order':order, 'unresolved_per_batch':scores,'one_fresh_per_batch':recoverable, 'ab_median_seconds':typical}
 
 
 def first_wave_budget(fair, typical):
@@ -230,6 +237,8 @@ def capture(phase, planned, universe, output, deadline, *, ctx=None, child_targe
              'p95_batch_ms':latencies[max(0,math.ceil(len(latencies)*.95)-1)] if latencies else None}
     if dispatch:
         metrics['dispatch_batch_numbers']=[i+1 for i in order]
+        if 'one_fresh_per_batch' in dispatch:
+            metrics['one_fresh_per_batch']=dispatch['one_fresh_per_batch']
         metrics['ab_median_seconds']=dispatch['ab_median_seconds']
         metrics['unresolved_per_batch']=dispatch['unresolved_per_batch']
     return {'records':records,'metrics':metrics}

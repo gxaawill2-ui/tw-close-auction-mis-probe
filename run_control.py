@@ -563,6 +563,59 @@ def completion_health(date,run_id):
     merge_state('state/health/'+date+'.json',dict(summary,monitor_errors=errors,source='LIVE_COMPLETION'))
 
 
+def preclose_receipts(date, rows):
+    """Same-day observations only, not evidence of a final pre-close price."""
+    from datetime import time
+    cutoff = probe.target(date, '13:25:00')
+    early, trades, early_trades = set(), set(), set()
+    for record in rows:
+        received = probe.freshness.parsed_time(record.get('received_at'))
+        if not received or received.astimezone(probe.TZ).date() != cutoff.date():
+            continue
+        duplicates = set(record.get('duplicate') or [])
+        for row in probe.freshness.observations([record], date):
+            key = (row['ex'],row['code'])
+            if (row['error'] or row['http_status'] != 200 or row['d'] != date.replace('-','')
+                    or ':'.join(key) in duplicates):
+                continue
+            if received < cutoff:
+                early.add(key)
+            price = probe.freshness.decimal_value(row.get('trade_z'))
+            stamp = row.get('trade_t')
+            if not price or price <= 0 or not probe.convergence.clock(stamp):
+                continue
+            try:
+                trade = time.fromisoformat(stamp)
+            except ValueError:
+                continue
+            if time(9) <= trade < time(13,25) and trade <= received.astimezone(probe.TZ).time():
+                trades.add(key)
+                if received < cutoff:
+                    early_trades.add(key)
+    return dict(received_before_1325=len(early), pre_trade_observed=len(trades),
+                pre_trade_received_before_1325=len(early_trades))
+
+
+def reference_progress(rows, date, total):
+    """Never infer completion from an empty or partially flushed journal."""
+    returned=sum(r.get('returned_count',0) for r in rows)
+    count=sum(len(r.get('symbols',[])) for r in rows)
+    keys={(s['ex'], s['code']) for r in rows for s in r.get('symbols',[])}
+    complete=bool(total and count == total and len(keys)==total)
+    status='in_progress'
+    if complete:
+        status='partial' if returned!=total or any(r.get('error') or r.get('missing') or
+            r.get('empty') or r.get('duplicate') for r in rows) else 'captured'
+    result=dict(status=status, requested_at=min((r['requested_at'] for r in rows if r.get('requested_at')),default=None),
+                received_at=max((r['received_at'] for r in rows if r.get('received_at')),default=None),
+                returned_count=returned, missing_count=sum(len(r.get('missing',[])) for r in rows))
+    if rows and rows[0].get('phase','').startswith('pre_reference_'):
+        observations=probe.convergence.grouped([{'records':rows}],date)
+        reasons=[probe.convergence.rejection(r,date,'pre') for series in observations.values() for r in series]
+        result.update(eligible_observations=reasons.count(None), stale_observations=reasons.count('stale_cache'))
+    return result
+
+
 def diagnostic(action):
     try:
         action()
@@ -653,6 +706,7 @@ def _run(mode, output):
             return 0
     pool = concurrent.futures.ThreadPoolExecutor(max_workers=1)
     updates = []
+    completed_progress = {}
     def status_update(body):
         def work():
             phase = re.search(r'- phase：`([^`]+)`',body)
@@ -661,17 +715,37 @@ def _run(mode, output):
                 patch={'phase':phase.group(1) if phase else 'unknown',
                        'preclose_captured':(output/'preclose_raw.jsonl').exists()}
                 if count and count.group(1).isdigit():patch['universe_count']=int(count.group(1))
+                if patch['phase']=='pre_reference_A':
+                    try:
+                        raw=(output/'preclose_raw.jsonl').read_text().splitlines()
+                        if raw:
+                            patch['preclose_receipts']=preclose_receipts(date,[json.loads(x) for x in raw])
+                    except (OSError,ValueError,TypeError,KeyError,AttributeError):
+                        pass  # Observability must not block the existing state write.
                 # A persisted progress view must not pretend an in-flight phase
                 # already completed; only an existing raw file provides counts.
                 for reference in probe.convergence.reference_times(date):
+                    if reference in completed_progress:
+                        patch.setdefault('reference_progress',{})[reference]=completed_progress[reference]
+                        continue
+                    if reference=='close_reference_C' and patch['phase']!='validation':
+                        continue
                     file=output/(reference+'_raw.jsonl')
                     if file.exists():
                         try:rows=[json.loads(line) for line in file.read_text().splitlines()]
                         except (OSError,json.JSONDecodeError):continue
-                        phase_state={'status':'partial' if any(r.get('error') or r.get('missing') for r in rows) else 'captured','requested_at':min((r.get('requested_at') for r in rows),default=None),
-                            'received_at':max((r.get('received_at') for r in rows),default=None),
-                            'returned_count':sum(r.get('returned_count',0) for r in rows),
-                            'missing_count':sum(len(r.get('missing',[])) for r in rows)}
+                        if not rows:
+                            continue
+                        try:
+                            # Close C is targeted; its size is not the full stock pool.
+                            total=patch.get('universe_count')
+                            if reference=='close_reference_C':
+                                total=sum(len(r.get('symbols',[])) for r in rows)
+                            phase_state=reference_progress(rows,date,total)
+                        except (KeyError,TypeError,ValueError,AttributeError):
+                            continue
+                        if phase_state['status']!='in_progress':
+                            completed_progress[reference]=phase_state
                         patch.setdefault('reference_progress',{})[reference]=phase_state
                 merge_state(live_path(date),patch)
                 publish()

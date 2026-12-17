@@ -246,7 +246,7 @@ def grouped(snapshots, date):
     return by_symbol
 
 
-def unresolved(date, snapshots, universe, kind, probes=()):
+def unresolved(date, snapshots, universe, kind, probes=(), *, single_keys=None):
     series = grouped(snapshots, date)
     samples = defaultdict(list)
     for row in f.observations(probes, date):
@@ -261,6 +261,8 @@ def unresolved(date, snapshots, universe, kind, probes=()):
             if (kind == 'pre' and date >= PRE_C_START_DATE and not evidence['converged']
                     and sum(not rejection(r,date,'pre') for r in series[key]) == 1):
                 priority.append(symbol)
+                if single_keys is not None:
+                    single_keys.add(key)
             else:
                 affected.append(symbol)
     return priority + affected

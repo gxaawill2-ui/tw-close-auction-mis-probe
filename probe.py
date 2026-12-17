@@ -230,6 +230,22 @@ def analyze(symbols: list[dict], result: FetchResult) -> dict:
             "duplicate": duplicate, "empty": empty}
 
 
+def split_batches(phase, universe):
+    """Balance the final concurrent pre-retry wave without another request."""
+    groups = [universe[i:i+BATCH_SIZE] for i in range(0,len(universe),BATCH_SIZE)]
+    if phase != 'pre_targeted_retry' or not groups or len(groups[-1]) == BATCH_SIZE:
+        return groups
+    start = ((len(groups)-1)//CONCURRENCY)*CONCURRENCY
+    tail = universe[start*BATCH_SIZE:]
+    width, extra = divmod(len(tail),len(groups)-start)
+    offset = 0
+    for i in range(start,len(groups)):
+        end = offset + width + int(i-start < extra)
+        groups[i] = tail[offset:end]
+        offset = end
+    return groups
+
+
 def rolling_fetch(groups, deadline, targeted, receive_until=None):
     """No unbounded retry queue. Dispatch only when a worker becomes free."""
     waiting = iter(enumerate(groups, 1))
@@ -267,7 +283,7 @@ def snapshot(phase: str, planned: datetime, universe: list[dict], output: Path, 
     if phase in ('pre_reference_B', 'pre_reference_C'):
         import bounded_reference
         return bounded_reference.capture(phase, planned, universe, output, deadline)
-    groups = [universe[i:i + BATCH_SIZE] for i in range(0, len(universe), BATCH_SIZE)]
+    groups = split_batches(phase, universe)
     started = now_tpe()
     records: list[dict] = []
     targeted = phase.endswith('_targeted_retry')

@@ -181,3 +181,48 @@ class ReferenceReliabilityTests(unittest.TestCase):
         self.assertEqual(q['phases']['pre_reference_C']['stale_observations'],1600)
         row.pop('reference_quality')
         self.assertNotIn('pre_reference_C_LOW_ELIGIBLE',schedule_health.quality(live,None)['alerts'])
+
+class EvidencePriorityTests(unittest.TestCase):
+    def test_receipt_time_not_trade_time(self):
+        from test_freshness import record
+        early=record('13:24:58','13:24:58','13:24:57')
+        late=record('13:25:00','13:25:00','13:24:57')
+        self.assertEqual(control.preclose_receipts('2026-10-02',[late]),dict(
+            received_before_1325=0,pre_trade_observed=1,pre_trade_received_before_1325=0))
+        self.assertEqual(control.preclose_receipts('2026-10-02',[early,early])['pre_trade_received_before_1325'],1)
+        late['response']['msgArray'][0]['trade']['t']='13:25:00'
+        self.assertEqual(control.preclose_receipts('2026-10-02',[late])['pre_trade_observed'],0)
+        self.assertEqual(control.preclose_receipts('2026-10-03',[early])['received_before_1325'],0)
+
+    def test_partial_journal_is_not_complete(self):
+        from test_close_research import ref,DAY
+        r=ref('pre_reference_C',trade='13:24:59',server='13:28:10')
+        r.update(returned_count=1)
+        self.assertEqual(control.reference_progress([],DAY,1)['status'],'in_progress')
+        self.assertEqual(control.reference_progress([r],DAY,2)['status'],'in_progress')
+        self.assertEqual(control.reference_progress([r,r],DAY,2)['status'],'in_progress')
+        progress=control.reference_progress([r],DAY,1)
+        self.assertEqual(progress['stale_observations'],1)
+        self.assertEqual(progress['eligible_observations'],0)
+
+    def test_single_fresh_gets_priority_without_candidate_credit(self):
+        from test_close_research import ref,DAY,SYMBOL
+        import convergence
+        a=ref('pre_reference_A',trade='13:24:59')
+        shots=[{'records':[a]}]
+        other=dict(SYMBOL,code='1000')
+        plan=b.plan_c(DAY,shots,[other,SYMBOL],[],1)
+        self.assertEqual(plan['order'],[1,0])
+        self.assertEqual(plan['one_fresh_per_batch'],[0,1])
+        self.assertEqual(len(convergence.unresolved(DAY,shots,[other,SYMBOL],'pre')),2)
+
+    def test_retry_batch_count_and_membership(self):
+        for n in range(2201):
+            symbols=sim.SYMBOLS[:n]
+            groups=probe.split_batches('pre_targeted_retry',symbols)
+            self.assertEqual(len(groups),(n+49)//50)
+            self.assertEqual([s for group in groups for s in group],symbols)
+            self.assertTrue(all(0<len(group)<=50 for group in groups))
+        for phase in ('preclose','pre_reference_A','close_reference_B','close_targeted_retry'):
+            self.assertEqual(list(map(len,probe.split_batches(phase,sim.SYMBOLS[:101]))),[50,50,1])
+        self.assertEqual(list(map(len,probe.split_batches('pre_targeted_retry',sim.SYMBOLS[:101]))),[34,34,33])

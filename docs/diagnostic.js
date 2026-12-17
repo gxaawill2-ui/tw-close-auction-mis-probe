@@ -2,7 +2,7 @@
   'use strict';
   const REPO='gxaawill2-ui/tw-close-auction-mis-probe';
   const RAW='https://raw.githubusercontent.com/'+REPO+'/main/';
-  const references={pre_reference_A:'13:27:00',pre_reference_B:'13:28:15',close_reference_A:'13:32:30',close_reference_B:'13:33:20'};
+  const references={pre_reference_A:'13:27:00',pre_reference_B:'13:28:15',pre_reference_C:'13:29:00',close_reference_A:'13:32:30',close_reference_B:'13:33:20',close_reference_C:'13:34:10'};
   function taipei(now){
     const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(now);
     const p=Object.fromEntries(parts.map(x=>[x.type,x.value]));
@@ -42,6 +42,14 @@
       else if(progress){state=progress.status.toUpperCase()+' · '+(progress.returned_count??'—');}
       else if(live&&live.status==='running'&&t.clock<time){state='SCHEDULED';}
       else if(live&&live.status==='running'&&t.clock<'13:40:00'){state='PENDING_CAPTURE';}
+      if(metrics && ['NOT_REQUIRED','BLOCKED_HTTP_403_429'].includes(metrics.status))state=metrics.status;
+      const quality=metrics?.reference_quality;
+      const known=quality && Number.isInteger(metrics.stock_universe_count) && metrics.stock_universe_count>0 &&
+        Object.values(quality).every(v=>Number.isInteger(v)&&v>=0) &&
+        Object.values(quality).reduce((a,b)=>a+b,0)===metrics.stock_universe_count;
+      const usable=known?(quality.eligible_observation??0):(!metrics?progress?.eligible_observations:null);
+      const stale=known?(quality.stale_cache??0):(!metrics?progress?.stale_observations:null);
+      if(Number.isInteger(usable)&&Number.isInteger(stale))state+=' · 有效觀察 '+usable+' · 過期 '+stale;
       return {name,time,status:state};
     });
     if(live&&live.capture_outcome){
@@ -67,6 +75,9 @@
     text('network',errors.length?'讀取失敗：'+errors.join('、')+'。缺資料保持未知，不補零。':'');
     const v=view.live||{},e=view.execution,x=view.external,d=view.dual;
     renderList('details',[
+      ['13:25 前全市場實收檔數',v.preclose_receipts?.received_before_1325],
+      ['其中具有盤前成交價',v.preclose_receipts?.pre_trade_received_before_1325],
+      ['含稍後收到的盤前成交價',v.preclose_receipts?.pre_trade_observed],
       ['今天是否交易日',view.isTradingDay===null?'UNKNOWN（官方日曆未取得）':view.isTradingDay?'是':'否'],
       ['外部排程',view.externalConfigured?'VERIFIED · cron-job.org':x.status||'PENDING_USER_SETUP'],
       ['外部 Test run id',x.verified_test_run_id??'尚未驗收'],['三次外部觸發','13:00 / 13:10 / 13:18（週一至五）'],
