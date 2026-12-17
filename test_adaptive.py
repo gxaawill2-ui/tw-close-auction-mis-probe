@@ -120,3 +120,64 @@ class RetryDrainTest(unittest.TestCase):
         with patch.object(probe,'now_tpe',side_effect=[probe.target(sim.DAY,'13:29:17'),probe.target(sim.DAY,'13:29:27')]), patch.object(probe,'get_bytes',return_value=(200,b'{"rtcode":"0000"}')):
             result=probe.fetch_mis(sim.SYMBOLS[:1],0,20,end,dispatch_until=stop)
         self.assertEqual(result.error,'RESPONSE_AFTER_CAPTURE_DEADLINE')
+
+class ReferenceReliabilityTests(unittest.TestCase):
+    def run_b(self, times, n=1983, errors=None):
+        clock=sim.FakeClock(probe.target(sim.DAY,'13:28:15'))
+        ctx=sim.FakeContext(clock,{str(1000+i*50):v for i,v in enumerate(times)},errors)
+        with tempfile.TemporaryDirectory() as folder:
+            result=b.capture('pre_reference_B',clock.now(),sim.SYMBOLS[:n],Path(folder),
+                probe.target(sim.DAY,'13:28:58'),ctx=ctx,clock=clock.now,
+                monotonic=lambda:clock.t,sleep=clock.sleep)
+        self.assertLessEqual(ctx.peak,8)
+        self.assertLess(clock.t,43)
+        self.assertFalse(any(child.live for child in ctx.children))
+        self.assertEqual([s for row in result['records'] for s in row['symbols']],sim.SYMBOLS[:n])
+        if not errors:
+            self.assertEqual(len(ctx.children),(n+49)//50)
+            self.assertEqual(result['metrics']['not_requested_batches'],0)
+        return result['metrics']
+
+    def test_slow_b_uses_only_spare_time(self):
+        self.assertGreater(self.run_b([9]*40)['success_count'],0)
+        self.assertEqual(self.run_b([5]*32+[11]*8)['success_count'],1983)
+        self.assertEqual(self.run_b([120]*16+[7]*24)['success_count'],1183)
+        self.assertEqual(self.run_b([120]*44,2200)['success_count'],0)
+
+    def test_rate_limit_stops_b(self):
+        for status in (403,429):
+            m=self.run_b([1]*40,errors={'1000':status})
+            self.assertTrue(m['rate_limit_circuit_open'])
+            self.assertEqual(m['not_requested_batches'],32)
+
+    def test_b_budget_preserves_later_waves(self):
+        for n in range(1,45):
+            for remaining in range(1,44):
+                fair=b.request_budget(remaining,n)
+                limit=b.b_budget(remaining,n)
+                self.assertGreaterEqual(limit,fair)
+                self.assertLessEqual(limit,13.5)
+                if limit>fair:
+                    self.assertGreaterEqual(remaining-1-limit+1e-6,8*((n-1)//8))
+
+    def test_recent_b_timeouts_tie_break_only(self):
+        symbols=sim.SYMBOLS[:500]
+        records=[dict(phase='pre_reference_B',batch_no=i,error='REQUEST_HARD_TIMEOUT',
+                      requested_at=f'{sim.DAY}T13:28:{15+i:02d}+08:00') for i in range(1,11)]
+        with patch.object(probe.convergence,'unresolved',return_value=symbols[:-1]):
+            plan=b.plan_c(sim.DAY,[{'records':records}],symbols,[],50)
+            self.assertEqual(plan['order'],list(range(8,-1,-1))+[9])
+            plan=b.plan_c(sim.DAY,[{'records':records[:7]}],symbols,[],50)
+            self.assertEqual(plan['order'],list(range(10)))
+
+    def test_full_but_stale_c_alert(self):
+        import schedule_health
+        row=dict(success_count=1983,stock_universe_count=1983,
+                 reference_quality=dict(eligible_observation=381,stale_cache=1600,no_trade_or_incomplete_identity=2))
+        live={'snapshots':{'pre_reference_C':row}}
+        q=schedule_health.quality(live,None)
+        self.assertIn('pre_reference_C_LOW_ELIGIBLE',q['alerts'])
+        self.assertNotIn('pre_reference_C_LOW_RETURN',q['alerts'])
+        self.assertEqual(q['phases']['pre_reference_C']['stale_observations'],1600)
+        row.pop('reference_quality')
+        self.assertNotIn('pre_reference_C_LOW_ELIGIBLE',schedule_health.quality(live,None)['alerts'])

@@ -658,6 +658,9 @@ def _live(output: Path) -> int:
                for r in probe_rows if r.get("error") or r.get('missing') or r.get('empty') or r.get('duplicate')]}
     (output / "error_missing_report.json").write_text(json.dumps(errors, ensure_ascii=False, indent=2), encoding="utf-8")
     selected = convergence.build_report(date, snapshots, probe_rows, universe, {'checks': []})
+    for phase, quality in selected.get('pre_reference_quality', {}).items():
+        if phase in performance:
+            performance[phase]['reference_quality'] = quality
     validation = pending if live_close_research else official_quotes.validate(
         date,universe,snapshots,output,get_bytes,selected_closes=selected['securities'])
     freshness_report = freshness.write_report(date, snapshots, probe_rows, universe, validation, output)

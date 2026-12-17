@@ -16,7 +16,7 @@ from datetime import timedelta
 from pathlib import Path
 
 CONCURRENCY = 8
-# A slow response may use spare time, never another wave’s share.
+# C retains its original cap. B has a longer window and a separate reserve.
 MAX_REQUEST_SECONDS = 8.0
 MIN_REQUEST_SECONDS = 1.0
 SHUTDOWN_RESERVE = 1.0
@@ -31,6 +31,18 @@ def request_budget(remaining, batches):
                                            max(1, math.ceil(batches/CONCURRENCY))))
 
 
+def b_budget(remaining, outstanding):
+    """Give slow B reads headroom, protecting at least 8s per later
+    wave when available. Never move the parent cutoff or borrow C time.
+    """
+    fair = request_budget(remaining, outstanding)
+    if fair < MAX_REQUEST_SECONDS:
+        return fair
+    later = max(0, math.ceil(outstanding / CONCURRENCY) - 1)
+    spare = remaining - SHUTDOWN_RESERVE - (MAX_REQUEST_SECONDS + 2 * POLL_SECONDS) * later
+    return max(fair, min(13.5, spare))
+
+
 def plan_c(date, snapshots, universe, probes, size):
     """Prioritize whole original batches. No re-keying or quote substitution."""
     import convergence
@@ -39,6 +51,14 @@ def plan_c(date, snapshots, universe, probes, size):
     scores = [sum((s['ex'],s['code']) in keys for s in universe[i:i+size])
               for i in range(0,len(universe),size)]
     order = sorted(range(len(scores)), key=lambda i:-scores[i])
+    # Prefer recent failed B attempts among equally unresolved groups.
+    # Older responses may already be stale by C. A timeout is never evidence.
+    failed = {r['batch_no']-1:r.get('requested_at') or ''
+              for shot in snapshots for r in shot['records']
+              if r.get('phase')=='pre_reference_B' and r.get('error')=='REQUEST_HARD_TIMEOUT'
+              and type(r.get('batch_no')) is int and 1 <= r['batch_no'] <= len(scores)}
+    if len(failed) >= CONCURRENCY:
+        order.sort(key=lambda i:(scores[i], failed.get(i,'')), reverse=True)
     times = [r['latency_ms']/1000 for shot in snapshots for r in shot['records']
              if not r.get('error') and r.get('http_status')==200 and r.get('latency_ms',0)>0]
     typical = statistics.median(times) if len(times)>=CONCURRENCY else 0
@@ -154,7 +174,10 @@ def capture(phase, planned, universe, output, deadline, *, ctx=None, child_targe
                 break
             while next_batch<len(groups) and len(active)<CONCURRENCY and tick()<dispatch_end and not blocked:
                 index=order[next_batch]
-                limit=request_budget(start_tick+seconds-tick(),len(groups)-next_batch+len(active))
+                remaining = start_tick+seconds-tick()
+                outstanding = len(groups)-next_batch+len(active)
+                limit = (b_budget(remaining, outstanding) if phase=='pre_reference_B'
+                         else request_budget(remaining, outstanding))
                 if dispatch and next_batch<CONCURRENCY and dispatch['unresolved_per_batch'][index]:
                     limit=first_wave_budget(limit,dispatch['ab_median_seconds'])
                 if limit<MIN_REQUEST_SECONDS:

@@ -49,6 +49,14 @@ def quality(live, published):
         phases[name] = {key:row.get(key) for key in (
             'success_count','stock_universe_count','missing_count','not_requested_batches',
             'first_request_started_at','last_response_received_at')}
+        quality_counts = row.get('reference_quality')
+        if isinstance(quality_counts, dict) and type(total) is int and total > 0 and quality_counts and all(
+                type(v) is int and v >= 0 for v in quality_counts.values()) and sum(quality_counts.values()) == total:
+            eligible = quality_counts.get('eligible_observation', 0)
+            phases[name].update(eligible_observations=eligible,
+                                stale_observations=quality_counts.get('stale_cache', 0))
+            if eligible * 100 < 95 * total:
+                alerts.append(name+'_LOW_ELIGIBLE')
         failures = row.get('failure_reasons') or {}
         phases[name].update(hard_timeouts=row.get('hard_timeouts',failures.get('REQUEST_HARD_TIMEOUT')),
                             empty_responses=row.get('empty_responses',failures.get('MIS_EMPTY_BODY')))
