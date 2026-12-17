@@ -576,6 +576,9 @@ def _live(output: Path) -> int:
     if wall.date() == first.date() and wall + timedelta(seconds=4) < first:
         bounded_phase.prepare(output, ['preclose','preclose_window','pre_reference_A',
                                        'close_window','close_reference_A','close_reference_B','close_reference_C'])
+        if datetime.now(first.tzinfo) + timedelta(seconds=30) < first:
+            import bounded_reference
+            bounded_reference.prepare(output)
     wait_until(first)
     if now_tpe() > target(date, "13:24:50") + timedelta(milliseconds=750):
         raise RuntimeError("failed_late_capture: preclose start missed; no backfill")

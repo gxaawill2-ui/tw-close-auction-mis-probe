@@ -107,9 +107,22 @@ def _stop(child):
     child.join(0)
 
 
+def prepare(output, worker=_worker):
+    # Only prime the first eight slots per phase, with no HTTP or symbols.
+    # Slot numbers are independent of C's eventual priority permutation.
+    import bounded_phase
+    labels = [(phase, slot) for phase in ('pre_reference_B', 'pre_reference_C')
+              for slot in range(CONCURRENCY)]
+    try:
+        bounded_phase.prepare(output, labels, worker)
+    except (RuntimeError, OSError) as exc:
+        print('REFERENCE_STANDBY_FALLBACK', type(exc).__name__)
+
+
 def capture(phase, planned, universe, output, deadline, *, ctx=None, child_target=None,
             clock=None, monotonic=None, sleep=None, dispatch=None):
     import probe
+    import bounded_phase
     clock = clock or probe.now_tpe; tick = monotonic or time.monotonic
     sleep = sleep or time.sleep; ctx = ctx or multiprocessing.get_context('spawn')
     output = Path(output); started = clock(); start_tick = tick()
@@ -166,6 +179,8 @@ def capture(phase, planned, universe, output, deadline, *, ctx=None, child_targe
               'worker_exitcode':child.exitcode,'evidence_directory':str(folder.relative_to(output))})
 
     job_times = {}
+    warm_slots = []
+    release_after = start_tick
     try:
         while active or next_batch<len(groups):
             # Drain completions before starting more work, so a reported rate
@@ -180,6 +195,9 @@ def capture(phase, planned, universe, output, deadline, *, ctx=None, child_targe
                     finish(index,job,forced=job[0].is_alive()); del active[index]
                 break
             while next_batch<len(groups) and len(active)<CONCURRENCY and tick()<dispatch_end and not blocked:
+                # Avoid a synchronized burst when standby workers are ready.
+                if tick() < release_after:
+                    break
                 index=order[next_batch]
                 remaining = start_tick+seconds-tick()
                 outstanding = len(groups)-next_batch+len(active)
@@ -192,8 +210,16 @@ def capture(phase, planned, universe, output, deadline, *, ctx=None, child_targe
                 next_batch+=1; group=groups[index]
                 folder=directory/str(index+1); folder.mkdir()
                 launched=tick(); job_times[index]=probe.iso(clock())
-                child=ctx.Process(target=child_target or _worker,
-                    args=(group,probe.iso(phase_end),limit,str(folder)),daemon=True)
+                args=(group,probe.iso(phase_end),limit,str(folder))
+                slot=next_batch-1
+                if slot < CONCURRENCY:
+                    standby=bounded_phase.take_standby(output,(phase,slot),args)
+                    if standby is not None:
+                        active[index]=(standby,group,folder,launched,limit)
+                        warm_slots.append(index+1)
+                        release_after=tick()+.02
+                        break
+                child=ctx.Process(target=child_target or _worker, args=args,daemon=True)
                 try:
                     child.start(); active[index]=(child,group,folder,launched,limit)
                 except Exception:
@@ -201,7 +227,7 @@ def capture(phase, planned, universe, output, deadline, *, ctx=None, child_targe
                     stamp=probe.iso(clock())
                     retain(index,group,probe.FetchResult(stamp,stamp,0,None,0,'CAPTURE_DEADLINE_NO_REQUEST',None,None),
                            {'queued_at':queued_at,'worker_start_failed':True})
-            if active: sleep(POLL_SECONDS)
+            if active or tick() < release_after: sleep(POLL_SECONDS)
     finally:
         for job in active.values(): _stop(job[0])
     # Unsent work remains a mandatory execution failure. This is deliberately
@@ -235,6 +261,14 @@ def capture(phase, planned, universe, output, deadline, *, ctx=None, child_targe
              'average_batch_ms':round(statistics.mean(latencies),1) if latencies else None,
              'median_batch_ms':round(statistics.median(latencies),1) if latencies else None,
              'p95_batch_ms':latencies[max(0,math.ceil(len(latencies)*.95)-1)] if latencies else None}
+    metrics['standby_batch_numbers'] = warm_slots
+    offsets = [(probe.freshness.parsed_time(r['requested_at']) - planned).total_seconds()*1000
+               for r in records if r['batch_no'] in warm_slots and
+               r['error'] != 'CAPTURE_DEADLINE_NO_REQUEST' and
+               probe.freshness.parsed_time(r.get('requested_at'))]
+    if offsets:
+        metrics['standby_first_request_ms'] = round(min(offsets))
+        metrics['standby_last_request_ms'] = round(max(offsets))
     if dispatch:
         metrics['dispatch_batch_numbers']=[i+1 for i in order]
         if 'one_fresh_per_batch' in dispatch:

@@ -165,6 +165,57 @@ class BoundedReferenceTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             result=bounded.capture('pre_reference_B',start,SYMBOLS[:50],Path(directory),start+timedelta(seconds=3),child_target=crash_before_request)
             self.assertEqual(result['records'][0]['error'],'CAPTURE_DEADLINE_NO_REQUEST')
+    def test_warm_first_wave_retains_c_permutation_and_cleans_unused(self):
+        import bounded_phase
+        previous = {c.pid for c in multiprocessing.active_children()}
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            try:
+                bounded.prepare(output, synthetic_complete)
+                time.sleep(1)
+                self.assertFalse(list(output.iterdir()))
+                for phase in ('pre_reference_B','pre_reference_C'):
+                    start = probe.now_tpe()
+                    plan = {'order':list(reversed(range(44))),
+                            'unresolved_per_batch':[50]*44, 'ab_median_seconds':0}
+                    shot = bounded.capture(phase,start,SYMBOLS,output,start+timedelta(seconds=30),
+                                           dispatch=plan,child_target=synthetic_complete)
+                    metrics = shot['metrics']
+                    self.assertEqual(metrics['standby_batch_numbers'],
+                                     list(range(1,9)) if phase.endswith('B') else list(range(44,36,-1)))
+                    self.assertGreaterEqual(metrics['standby_first_request_ms'],-1)
+                    self.assertEqual(metrics['success_count'],2200)
+                    self.assertEqual(metrics['not_requested_batches'],0)
+                    self.assertEqual(sorted(r['batch_no'] for r in shot['records']),list(range(1,45)))
+                    for row in shot['records']:
+                        self.assertEqual(row['symbols'][0],SYMBOLS[50*(row['batch_no']-1)])
+            finally:
+                bounded_phase.cleanup(output)
+        self.assertEqual(previous,{c.pid for c in multiprocessing.active_children()})
+
+    def test_warm_stall_is_killable_and_dead_standby_falls_back_once(self):
+        import bounded_phase
+        with tempfile.TemporaryDirectory() as directory:
+            output=Path(directory)
+            label='pre_reference_B'
+            try:
+                bounded_phase.prepare(output,[(label,i) for i in range(3)],hang)
+                bounded._stop(bounded_phase._warm[output,(label,1)][0])
+                start=probe.now_tpe()
+                shot=bounded.capture(label,start,SYMBOLS[:100],output,start+timedelta(seconds=3),
+                                     child_target=synthetic_complete)
+                self.assertEqual(shot['metrics']['standby_batch_numbers'],[1])
+                self.assertEqual(shot['metrics']['success_count'],50)
+                self.assertEqual(shot['metrics']['timeouts'],1)
+                self.assertEqual(len(shot['records']),2)
+            finally:
+                bounded_phase.cleanup(output)
+            self.assertFalse(any(key[0]==output for key in bounded_phase._warm))
+
+    def test_standby_resource_failure_keeps_cold_path(self):
+        with patch('bounded_phase.prepare',side_effect=OSError('no resources')):
+            bounded.prepare(Path('unused'))
+
     def test_router_leaves_A_and_close_untouched(self):
         with patch.object(bounded,'capture',return_value='bounded') as capture:
             self.assertEqual(probe.snapshot('pre_reference_B',None,[],None,None),'bounded')

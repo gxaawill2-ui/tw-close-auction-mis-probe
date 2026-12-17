@@ -102,6 +102,25 @@ def prepare(output, labels, worker=_worker):
         _warm[output,label] = (child, sender)
 
 
+def take_standby(output, label, args):
+    """Hand off one job at most. Cold fallback only before any handoff."""
+    standby = _warm.pop((output, label), None)
+    if standby is None:
+        return None
+    child, sender = standby
+    if not child.is_alive():
+        sender.close()
+        child.join(0)
+        return None
+    try:
+        threading.Thread(target=_release, args=(sender, args), daemon=True).start()
+    except RuntimeError:
+        sender.close()
+        _stop(child)
+        return None
+    return child
+
+
 def cleanup(output):
     for key in list(_warm):
         if key[0] == output:
