@@ -45,8 +45,17 @@ def drain_budget(snapshots, end, cutoff):
     return 0.
 
 
+def empty_timeout_metrics(event):
+    """Expose a killed retry to health without manufacturing a snapshot."""
+    if (event.get('status') == 'HARD_TIMEOUT' and event.get('forced_termination') is True
+            and event.get('records_preserved') == 0):
+        return [{'phase':'pre_targeted_retry', 'status':'HARD_TIMEOUT',
+                 'forced_termination':True, 'preserved_batches':0}]
+    return []
+
+
 def capture(date, snapshots, output, *, clock=None, ctx=None, child_target=None,
-            max_seconds=MAX_SECONDS):
+            max_seconds=MAX_SECONDS, diagnostics=None):
     import probe
     clock=clock or probe.now_tpe;output=Path(output)
     started=clock();tick=time.monotonic()
@@ -122,7 +131,10 @@ def capture(date, snapshots, output, *, clock=None, ctx=None, child_target=None,
             for row in records:file.write(json.dumps(row,ensure_ascii=False)+'\n')
             file.flush();os.fsync(file.fileno())
     event['records_preserved']=len(records);log()
-    if not records:return []
+    if not records:
+        if diagnostics is not None:
+            diagnostics.extend(empty_timeout_metrics(event))
+        return []
     return [{'records':records,'metrics':{'phase':'pre_targeted_retry','status':event['status'],
              'retry_round':1,'stock_universe_count':len({(s['ex'],s['code']) for r in records for s in r['symbols']}),
              'preserved_batches':len(records),

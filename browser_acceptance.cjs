@@ -246,7 +246,21 @@ async function main(){
     else assert.equal(await p.locator('.candidate-card').count(),0);
     checks.push({name:name+'/'+scenario,result:'PASS'});await ctx.close();
    }
-   const fundContext=await fixtureContext(browser,options,'2026-12-17T18:30:00+08:00',null),fundPage=await fundContext.newPage();
+   // Keep the earlier as-of check. Ratings first available at 23:56
+   // must not leak into the 18:30 view of the same event.
+   const early='2026-12-17T18:30:00+08:00';
+   const prior=await fixtureContext(browser,options,early,null),earlyPage=await prior.newPage();
+   await earlyPage.goto(base);
+   await earlyPage.locator('#event-upcoming .fund-priority').first().waitFor();
+   for(const code of ['0050','0051']){
+    const rating=fundsData.fund_events.find(r=>r.fund_code===code&&r.closing_impact_date==='2026-12-18');
+    if(rating&&Date.parse(rating.information_available_as_of)>Date.parse(early)){
+     const row=earlyPage.locator('#event-upcoming .fund-priority').filter({hasText:code}).first();
+     assert.match(await row.textContent(),/重要程度：資料不足/);
+    }
+   }
+   await prior.close();
+   const fundContext=await fixtureContext(browser,options,'2026-12-17T23:59:59+08:00',null),fundPage=await fundContext.newPage();
    await fundPage.goto(base);await fundPage.locator('#event-upcoming .fund-priority').first().waitFor();
    assert.match(await fundPage.locator('#event-upcoming').textContent(),/重要程度：高/);
    assert.match(await fundPage.locator('#event-upcoming').textContent(),/重要程度：中/);

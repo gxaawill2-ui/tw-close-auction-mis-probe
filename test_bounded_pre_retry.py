@@ -111,10 +111,11 @@ class BoundedPreRetryTests(unittest.TestCase):
         self.assertEqual({c.pid for c in multiprocessing.active_children()},self.children)
         for name,body in self.existing.items():self.assertEqual((self.out/name).read_bytes(),body)
     def capture(self,target,at='13:29:05',seconds=1.5):
+        self.diagnostics=[]
         start=time.monotonic()
         with patch.object(bounded,'RESERVE_SECONDS',.3):
             result=bounded.capture(DAY,self.snapshots,self.out,clock=lambda:probe.target(DAY,at),
-                                   max_seconds=seconds,child_target=target)
+                                   max_seconds=seconds,child_target=target,diagnostics=self.diagnostics)
         self.assertLess(time.monotonic()-start,seconds+.6)
         return result
     def event(self):return json.loads((self.out/'pre_retry_budget.jsonl').read_text().splitlines()[-1])
@@ -129,6 +130,15 @@ class BoundedPreRetryTests(unittest.TestCase):
         self.assertEqual(self.event()['status'],'HARD_TIMEOUT')
         self.assertTrue(self.event()['forced_termination'])
         self.assertLess(self.event()['worker_exitcode'],0)
+        import schedule_health
+        quality=schedule_health.quality({'snapshots':{'targeted_retry_rounds':self.diagnostics}},None)
+        self.assertEqual(quality['pre_retry_status'],['HARD_TIMEOUT'])
+        self.assertIn('PRE_RETRY_TIMEOUT',quality['alerts'])
+        self.assertFalse((self.out/'pre_targeted_retry_raw.jsonl').exists())
+    def test_no_spurious_timeout_diagnostics(self):
+        for status,count in [('COMPLETED',0),('SKIPPED_NO_BUDGET',0),('HARD_TIMEOUT',1)]:
+            self.assertEqual(bounded.empty_timeout_metrics({'status':status,
+                'forced_termination':True,'records_preserved':count}),[])
     def test_completed_actual_callback_record_kept_without_relabelling_as_C(self):
         result=self.capture(synthetic_completed)
         self.assertEqual(result[0]['records'][0]['phase'],'pre_targeted_retry')
@@ -136,6 +146,7 @@ class BoundedPreRetryTests(unittest.TestCase):
         self.assertEqual(self.event()['status'],'COMPLETED')
     def test_partial_evidence_survives_hard_kill_and_torn_last_line(self):
         result=self.capture(synthetic_partial_then_hang)
+        self.assertEqual(self.diagnostics,[])
         self.assertEqual(len(result[0]['records']),1)
         self.assertTrue(self.event()['incomplete_or_invalid_journal'])
         raw=next(self.out.glob('pre-retry-worker-*/retry_journal.jsonl')).read_bytes()
@@ -209,11 +220,11 @@ class FixedReferencePriorityTests(unittest.TestCase):
             if phase=='pre_reference_B':current[0]=planned+timedelta(seconds=32.132)
             if phase=='pre_reference_C':current[0]=planned+timedelta(seconds=24.374)
             return {'records':[row],'metrics':{'phase':phase,'success_count':len(universe),'stock_universe_count':len(universe),'symbol_set_equal':True}}
-        def optional(date,sn,out):
+        def optional(date,sn,out,*,diagnostics):
             events.append(('optional_retry',current[0].strftime('%H:%M:%S.%f')))
             start=current[0];tick=time.monotonic()
             with patch.object(bounded,'RESERVE_SECONDS',.2):
-                result=real_capture(date,sn,out,clock=lambda:start+timedelta(seconds=time.monotonic()-tick),max_seconds=.9,child_target=child)
+                result=real_capture(date,sn,out,clock=lambda:start+timedelta(seconds=time.monotonic()-tick),max_seconds=.9,child_target=child,diagnostics=diagnostics)
             current[0]=start+timedelta(seconds=time.monotonic()-tick)
             return result
         with tempfile.TemporaryDirectory()as tmp,patch.object(probe,'now_tpe',side_effect=lambda:current[0]), \

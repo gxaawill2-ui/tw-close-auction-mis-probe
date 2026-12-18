@@ -596,6 +596,7 @@ def _live(output: Path) -> int:
     pre_b = reference_capture('pre_reference_B', date, universe, output,
                               '13:28:58' if date >= convergence.PRE_C_START_DATE else '13:29:30')
     pre_c = None
+    retry_diagnostics = []
     if date >= convergence.PRE_C_START_DATE:
         # C is a fixed reference, not optional work behind a retry queue.
         github_issue(issue_body("🟡 RUNNING", date, iso(runner_started), "pre_reference_C", len(universe)))
@@ -614,7 +615,7 @@ def _live(output: Path) -> int:
                 pass
         pre_c = reference_capture('pre_reference_C', date, universe, output, '13:29:30',plans)
         import bounded_pre_retry
-        pre_retries = bounded_pre_retry.capture(date, [pre_a,pre_b,pre_c], output)
+        pre_retries = bounded_pre_retry.capture(date, [pre_a,pre_b,pre_c], output, diagnostics=retry_diagnostics)
     else:
         pre_retries = targeted_retries('pre', date, [pre_a, pre_b], universe, output, probe_rows)
 
@@ -667,7 +668,7 @@ def _live(output: Path) -> int:
     github_issue(issue_body("🟡 RUNNING", date, iso(runner_started), "validation", len(universe)))
     normalized_csv(snapshots, probe_rows, output)
     performance = {x["metrics"]["phase"]: x["metrics"] for x in snapshots if not x['metrics']['phase'].endswith('_targeted_retry')}
-    performance['targeted_retry_rounds'] = [x['metrics'] for x in pre_retries+close_retries]
+    performance['targeted_retry_rounds'] = retry_diagnostics + [x['metrics'] for x in pre_retries+close_retries]
     (output / "performance_report.json").write_text(json.dumps(performance, ensure_ascii=False, indent=2), encoding="utf-8")
     errors = {"snapshot_errors": [{"phase": r["phase"], "batch": r["batch_no"], "error": r["error"],
                "missing": r["missing"], "empty": r["empty"], "duplicate": r["duplicate"]}
