@@ -1,15 +1,119 @@
 {
   "trade_date": "2026-12-23",
-  "checked_at": "2026-12-23T01:17:04.052+08:00",
-  "run_id": "51120639083",
-  "status": "PENDING_NO_CAPTURE",
+  "checked_at": "2026-12-23T14:50:26.623+08:00",
+  "run_id": "51269736930",
+  "status": "PENDING",
   "publication_observations": [
     {
       "checked_at": "2026-12-23T01:17:04.052+08:00",
       "status": "PENDING_NO_CAPTURE",
       "sources": []
+    },
+    {
+      "checked_at": "2026-12-23T14:50:26.623+08:00",
+      "status": "PENDING",
+      "sources": [
+        {
+          "ex": "tse",
+          "url": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20261223&type=ALLBUT0999&response=json",
+          "checked_at": "2026-12-23T14:50:28.676+08:00",
+          "http_status": 200,
+          "status": "AVAILABLE_SAME_DATE",
+          "row_count": 1406,
+          "response_date": "20261223"
+        },
+        {
+          "ex": "otc",
+          "url": "https://www.tpex.org.tw/www/zh-tw/afterTrading/dailyQuotes?date=2026%2F12%2F23&response=json",
+          "checked_at": "2026-12-23T14:50:31.590+08:00",
+          "http_status": 200,
+          "status": "PENDING_EMPTY_TABLE",
+          "row_count": 0,
+          "response_date": "20261223"
+        }
+      ]
     }
   ],
   "publication_timing_note": "Only observed checks bound availability; exact release time is not assumed.",
-  "updated_at": "2026-12-23T01:17:04.337+08:00"
+  "updated_at": "2026-12-23T14:50:36.264+08:00",
+  "source_capture_run_id": "51252101086",
+  "source_capture_artifact_id": 17631031720,
+  "official_validation": "PENDING",
+  "matches": 49,
+  "mismatches": 0,
+  "unavailable": 1942,
+  "official_sources": [
+    {
+      "ex": "tse",
+      "url": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20261223&type=ALLBUT0999&response=json",
+      "checked_at": "2026-12-23T14:50:28.676+08:00",
+      "http_status": 200,
+      "status": "AVAILABLE_SAME_DATE",
+      "row_count": 1406,
+      "response_date": "20261223"
+    },
+    {
+      "ex": "otc",
+      "url": "https://www.tpex.org.tw/www/zh-tw/afterTrading/dailyQuotes?date=2026%2F12%2F23&response=json",
+      "checked_at": "2026-12-23T14:50:31.590+08:00",
+      "http_status": 200,
+      "status": "PENDING_EMPTY_TABLE",
+      "row_count": 0,
+      "response_date": "20261223"
+    }
+  ],
+  "freshness": {
+    "p_before_validated_count": 0,
+    "p_close_validated_count": 0,
+    "both_validated_count": 0
+  },
+  "convergence": {
+    "version": "DUAL_SNAPSHOT_RESEARCH_V1",
+    "status": "RESEARCH_ONLY",
+    "universe_count": 1991,
+    "p_before_converged_count": 459,
+    "p_close_converged_count": 287,
+    "both_converged_count": 67,
+    "unknown_count": 1924,
+    "stale_batch_count": 58,
+    "server_regression_response_count": 0,
+    "targeted_retry_count": 7,
+    "targeted_http_attempt_count": 7,
+    "true_delayed_close_candidate_count": 0,
+    "delayed_transition_candidate_count": 0,
+    "no_closing_new_trade_count": 71,
+    "research_calculable_count": 84,
+    "p_before_validated_count": 0,
+    "p_close_validated_count": 0,
+    "both_validated_count": 0,
+    "p_before_original_AB_converged_count": 123,
+    "p_before_recovered_by_targeted_retry_count": 288,
+    "p_close_original_AB_converged_count": 287,
+    "p_close_recovered_by_targeted_retry_count": 0,
+    "stale_response_count": 58,
+    "p_before_original_AB_with_retry_converged_count": 268,
+    "p_before_ABC_converged_count": 0,
+    "p_before_AB_converged_count": 268,
+    "p_before_AC_converged_count": 48,
+    "p_before_BC_converged_count": 0,
+    "p_before_unresolved_count": 1532,
+    "p_before_unresolved_tse_count": 1002,
+    "p_before_unresolved_otc_count": 530,
+    "research_close_AB_converged_count": 281,
+    "research_close_AC_converged_count": 0,
+    "research_close_BC_converged_count": 543,
+    "research_close_A_1330_fresh_candidate_count": 0,
+    "research_close_TARGETED_converged_count": 0,
+    "research_close_delayed_close_candidate_count": 11,
+    "research_close_unresolved_count": 1156,
+    "validated": false,
+    "research_candidate_count": 1
+  },
+  "candidate_status": "RESEARCH_ONLY",
+  "candidate_count": 1,
+  "artifact": "mis-validation-51269736930",
+  "candidate_publication": {
+    "status": "FAILED",
+    "error": "ValueError:SAVED_CAPTURE_INCOMPLETE_OR_CORRUPT:[{\"batch\":36,\"phase\":\"preclose\",\"reason\":\"RAW_EMPTY_PLACEHOLDER\"},{\"batch\":36,\"phase\":\"pre_reference_A\",\"reason\":\"RAW_EMPTY_PLACEHOLDER\"},{\"phase\":\"close_reference_A\",\"reason\":\"MANDATORY_CAPTURE_NOT_EXECUTED\"},{\"phase\":\"close_reference_A\",\"reason\":\"MANDATORY_CAPTURE_NOT_EXECUTED\"},{\"phase\":\"close_reference_A\",\"reason\":\"MANDATORY_CAPTURE_NOT_EXECUTED\"},{\"phase\":\"close_reference_A\",\"reason\":\"MANDATORY_CAPTURE_NOT_EXECUTED\"},{\"phase\":\"close_reference_A\",\"reason\":\"MANDATORY_CAPTURE_NOT_EXECUTED\"},{\"phase\":\"close_reference_A\",\"reason\":\"MANDATORY_CAPTURE_NOT_EXECUTED\"},{\"phase\":\"close_reference_A\",\"reason\":\"MANDATORY_CAPTURE_NOT_EXECUTED\"},{\"phase\":\"close_reference_A\",\"reason\":\"MANDATORY_CAPTURE_NOT_EXECUTED\"},{\"phase\":\"close_reference_A\",\"reason\":\"MANDATORY_CAPTURE_NOT_EXECUTED\"},{\"phase\":\"close_reference_A\",\"reason\":\"MANDATORY_CAPTURE_NOT_EXECUTED\"},{\"phase\":\"close_reference_A\",\"reason\":\"MANDATORY_CAPTURE_NOT_EXECUTED\"},{\"phase\":\"close_reference_A\",\"reason\":\"MANDATORY_CAPTURE_NOT_EXECUTED\"},{\"phase\":\"close_reference_A\",\"reason\":\"MANDATORY_CAPTURE_NOT_EXECUTED\"},{\"batch\":5,\"phase\":\"close_reference_B\",\"reason\":\"RAW_EMPTY_PLACEHOLDER\"},{\"phase\":\"close_reference_B\",\"reason\":\"MANDATORY_CAPTURE_NOT_EXECUTED\"},{\"phase\":\"close_reference_B\",\"reason\":\"MANDATORY_CAPTURE_NOT_EXECUTED\"},{\"batch\":36,\"phase\":\"pre_reference_C\",\"reason\":\"RAW_EMPTY_PLACEHOLDER\"},{\"batch\":5,\"phase\":\"close_reference_C\",\"reason\":\"RAW_EMPTY_PLACEHOLDER\"},{\"phase\":\"close_reference_C\",\"reason\":\"MANDATORY_CAPTURE_NOT_EXECUTED\"},{\"phase\":\"close_reference_C\",\"reason\":\"MANDATORY_CAPTURE_NOT_EXECUTED\"},{\"phase\":\"close_reference_C\",\"reason\":\"MANDATORY_CAPTURE_NOT_EXECUTED\"},{\"phase\":\"close_reference_C\",\"reason\":\"MANDATORY_CAPTURE_NOT_EXECUTED\"},{\"phase\":\"close_reference_C\",\"reason\":\"MANDATORY_CAPTURE_NOT_EXECUTED\"},{\"phase\":\"close_reference_C\",\"reason\":\"MANDATORY_CAPTURE_NOT_EXECUTED\"}]"
+  }
 }
