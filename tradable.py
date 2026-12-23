@@ -52,6 +52,18 @@ def active_events(company,events,trade_date):
     return [x for x in company if (x['ex'],x['code']) not in excluded],active
 
 
+def share_exchange_halts():
+    """TWSE merger notices can precede both the delisting feed and company list removal."""
+    # TWSE 1151804703, issued 2026-11-30. The regular delisting feed takes
+    # over on the effective delisting date. Do not infer a halt from a MIS gap.
+    notice = event('tse', '6674', 'share_exchange_suspension', '2026-12-23', '2026-12-31',
+                   'https://www.twse.com.tw/zh/announcement/announcement/detail.html?CE1581EEEC6D11F19A80005056BE3760=',
+                   ['1151804703', '6674', '鋐寶科技股份有限公司', '115/12/23', '115/12/31'])
+    notice['security_name'] = '鋐寶科技股份有限公司'
+    notice['effective_to_semantics'] = 'exclusive; scheduled delisting date'
+    return [notice]
+
+
 def build(trade_date,company,output,get_bytes,*,retry_until=None):
     day=Date.fromisoformat(trade_date)
     start=(day-timedelta(days=90)).strftime('%Y%m%d');end=(day+timedelta(days=90)).strftime('%Y%m%d')
@@ -162,6 +174,7 @@ def build(trade_date,company,output,get_bytes,*,retry_until=None):
         for task,future in [(task,pool.submit(detail,task)) for task in tasks]:
             try:events.append(future.result())
             except Exception as exc:errors.append({'source':task[1],'error':str(exc)})
+    events.extend(share_exchange_halts())
     eligible,exclusions=active_events(company,events,trade_date)
     flag_map={(f['ex'],f['code']):f for f in flags}
     eligible=[dict(s,trade_flags=flag_map.get((s['ex'],s['code']),{})) for s in eligible]

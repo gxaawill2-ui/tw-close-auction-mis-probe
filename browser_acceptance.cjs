@@ -64,7 +64,7 @@ async function verifyHeaderHitArea(page){
   assert.equal(geometry.every(x=>x.font==='11px'),true);
  }
 }
-async function fixtureContext(browser,options,date='2026-10-08T18:30:00+08:00',payload=data,eventFailure=false){
+async function fixtureContext(browser,options,date='2026-10-08T18:30:00+08:00',payload=data,eventFailure=false,fundFixture=fundsData){
  const context=await browser.newContext({...options,timezoneId:'Asia/Taipei'});
  const eventFixture=copy(eventsData);eventFixture.generated_at=date;
  // Synthetic UI clock only. Production first-seen timestamps are untouched.
@@ -78,7 +78,7 @@ async function fixtureContext(browser,options,date='2026-10-08T18:30:00+08:00',p
   if(url.includes('/state/events/')){
    if(eventFailure)return route.fulfill({status:503,body:'Source temporarily unavailable'});
    if(url.includes('events-index.json'))return route.fulfill({json:eventFixture});
-   if(url.includes('fund-events.json'))return route.fulfill({json:fundsData});
+   if(url.includes('fund-events.json'))return route.fulfill({json:fundFixture});
    if(url.includes('source-health.json'))return route.fulfill({json:{last_successful_scan_at:date,coverage_status:'PARTIAL',sources:[{status:'SUCCESS'}]}});
   }
   if(url.includes('/state/calendars/'))return route.fulfill({json:calendar});
@@ -248,19 +248,26 @@ async function main(){
    }
    // Keep the earlier as-of check. Ratings first available at 23:56
    // must not leak into the 18:30 view of the same event.
+   // Isolate the simulated disclosure time from subsequent daily feed revisions.
+   const ratings=copy(fundsData);
+   for(const code of ['0050','0051']){
+    const row=ratings.fund_events.find(r=>r.fund_code===code&&r.closing_impact_date==='2026-12-18');
+    assert.ok(row,code);
+    row.information_available_as_of='2026-12-17T23:56:00+08:00';
+   }
    const early='2026-12-17T18:30:00+08:00';
-   const prior=await fixtureContext(browser,options,early,null),earlyPage=await prior.newPage();
+   const prior=await fixtureContext(browser,options,early,null,false,ratings),earlyPage=await prior.newPage();
    await earlyPage.goto(base);
    await earlyPage.locator('#event-upcoming .fund-priority').first().waitFor();
    for(const code of ['0050','0051']){
-    const rating=fundsData.fund_events.find(r=>r.fund_code===code&&r.closing_impact_date==='2026-12-18');
+    const rating=ratings.fund_events.find(r=>r.fund_code===code&&r.closing_impact_date==='2026-12-18');
     if(rating&&Date.parse(rating.information_available_as_of)>Date.parse(early)){
      const row=earlyPage.locator('#event-upcoming .fund-priority').filter({hasText:code}).first();
      assert.match(await row.textContent(),/重要程度：資料不足/);
     }
    }
    await prior.close();
-   const fundContext=await fixtureContext(browser,options,'2026-12-17T23:59:59+08:00',null),fundPage=await fundContext.newPage();
+   const fundContext=await fixtureContext(browser,options,'2026-12-17T23:59:59+08:00',null,false,ratings),fundPage=await fundContext.newPage();
    await fundPage.goto(base);await fundPage.locator('#event-upcoming .fund-priority').first().waitFor();
    assert.match(await fundPage.locator('#event-upcoming').textContent(),/重要程度：高/);
    assert.match(await fundPage.locator('#event-upcoming').textContent(),/重要程度：中/);
@@ -268,7 +275,14 @@ async function main(){
    assert.equal(await fundPage.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth),true);
    checks.push({name:name+'/per-fund-priority',result:'PASS',date_confidence_independent:true});
    await fundPage.goto(base+'fund-events.html');await fundPage.locator('#funds article').first().waitFor();
-   assert.equal(await fundPage.locator('#funds article').count(),fundsData.fund_events.length);
+   const visibleRatings=ratings.fund_events.filter(r=>Date.parse(r.information_available_as_of)<=Date.parse('2026-12-17T23:59:59+08:00'));
+   assert.equal(await fundPage.locator('#funds article').count(),visibleRatings.length);
+   const latest=await fixtureContext(browser,options,fundsData.generated_at,null);
+   const latestPage=await latest.newPage();
+   await latestPage.goto(base+'fund-events.html');
+   await latestPage.locator('#funds article').first().waitFor();
+   assert.equal(await latestPage.locator('#funds article').count(),fundsData.fund_events.length);
+   await latest.close();
    assert.equal(await fundPage.locator('button,input,select,form,[role="button"]').count(),0);
    await fundPage.emulateMedia({colorScheme:'light'});assert.equal(await fundPage.evaluate(()=>getComputedStyle(document.body).backgroundColor),'rgb(11, 16, 26)');
    assert.equal(await fundPage.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth),true);
