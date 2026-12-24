@@ -1,19 +1,21 @@
 {
   "trade_date": "2026-12-24",
-  "status": "failed",
+  "status": "failed_orphan_claim",
   "phase": "starting",
   "run_id": "51513869760",
   "runner_started_at": "2026-12-24T13:00:48.363+08:00",
   "python_started_at": "2026-12-24T13:00:58.398+08:00",
   "artifact": "mis-probe-51513869760",
-  "error": "TimeoutError:The read operation timed out",
+  "error": "OWNER_TERMINATED_WITHOUT_CAPTURE; backups blocked; no backfill",
   "finished_at": "2026-12-24T13:02:08.298+08:00",
   "snapshots": {},
   "official_validation": "unverified",
   "capture_claimed": true,
   "capture_owner_run_id": "51513869760",
   "claimed_at": "2026-12-24T13:00:58.573+08:00",
-  "updated_at": "2026-12-24T13:02:08.681+08:00",
+  "updated_at": "2026-12-24T19:10:12.647+08:00",
   "preclose_captured": false,
-  "capture_outcome": "CAPTURE_FAILED"
+  "capture_outcome": "CAPTURE_FAILED",
+  "owner_terminal_status": "failure",
+  "watchdog_at": "2026-12-24T19:10:12.426+08:00"
 }
