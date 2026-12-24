@@ -13,9 +13,9 @@
   "capture_claimed": true,
   "capture_owner_run_id": "51513869760",
   "claimed_at": "2026-12-24T13:00:58.573+08:00",
-  "updated_at": "2026-12-24T19:10:12.647+08:00",
+  "updated_at": "2026-12-24T20:46:12.463+08:00",
   "preclose_captured": false,
   "capture_outcome": "CAPTURE_FAILED",
   "owner_terminal_status": "failure",
-  "watchdog_at": "2026-12-24T19:10:12.426+08:00"
+  "watchdog_at": "2026-12-24T20:46:12.240+08:00"
 }
