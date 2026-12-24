@@ -20,6 +20,7 @@ FIXED = {'preclose', 'pre_reference_A', 'close_reference_A',
 
 def _worker(tasks, directory, cutoff, sample):
     import probe
+    import mis_transport
     blocked = threading.Event()
 
     def request(index, planned, symbols, prior=None):
@@ -42,6 +43,7 @@ def _worker(tasks, directory, cutoff, sample):
                 return
             _atomic(folder/'retry-started.json', {'at': probe.iso()})
         result = probe.fetch_mis(symbols, 0, 18 if sample else 20, cutoff)
+        mis_transport.record(result)
         if result.http_status in (403, 429):
             blocked.set()
         if prior is not None:
@@ -54,7 +56,8 @@ def _worker(tasks, directory, cutoff, sample):
         _atomic(folder/'result.json', asdict(result))
         return result
 
-    with concurrent.futures.ThreadPoolExecutor(max_workers=24 if sample else probe.CONCURRENCY) as pool:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=24 if sample else probe.CONCURRENCY,
+            initializer=None if sample else mis_transport.enable) as pool:
         first = {}
         for index, (planned, symbols) in enumerate(tasks):
             if sample:

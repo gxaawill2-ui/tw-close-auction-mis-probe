@@ -25,6 +25,7 @@ from zoneinfo import ZoneInfo
 
 import freshness
 import bounded_phase
+import mis_transport
 import convergence
 import official_quotes
 import close_research
@@ -77,6 +78,8 @@ def wait_until(dt: datetime) -> None:
 
 
 def get_bytes(url: str, timeout: int = 30, headers: dict | None = None) -> tuple[int, bytes]:
+    if url.startswith(MIS + "?") and mis_transport.active():
+        return mis_transport.get(url, timeout, headers or HEADERS)
     request = urllib.request.Request(url, headers=headers or HEADERS)
     with urllib.request.urlopen(request, timeout=timeout) as response:
         return response.status, response.read()
