@@ -122,7 +122,13 @@ def fetch_universe(output: Path | None = None) -> list[dict]:
                 event={'market':market_name,'attempt':attempt+1,'started_at':began,
                        'finished_at':iso(),'error':f'{type(exc).__name__}:{exc}'}
                 if attempt==2 or isinstance(exc,urllib.error.HTTPError) and exc.code in (403,429):raise
-                time.sleep(.5*(attempt+1))
+                delay = .5*(attempt+1)
+                # Space transient TPEx gateway failures without adding attempts.
+                if market_name == 'TPEx' and isinstance(exc, urllib.error.HTTPError) and 500 <= exc.code < 600:
+                    now = now_tpe()
+                    if now.hour in (11,12) or (now.hour == 13 and now.minute < 20):
+                        delay = (3, 8)[attempt]
+                time.sleep(delay)
             finally:
                 print(json.dumps({'universe_fetch':event},ensure_ascii=False),flush=True)
                 if output:

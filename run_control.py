@@ -542,7 +542,7 @@ def health(output, receipt_error=None):
     return 1 if errors else 0
 
 
-def completion_health(date,run_id):
+def completion_health(date,run_id,backup=None):
     # Read persisted evidence after publication, never invoke watchdog or collector.
     import schedule_health
     now=probe.now_tpe()
@@ -560,7 +560,13 @@ def completion_health(date,run_id):
         errors.append({'stage':'live_run_lookup','error_type':type(exc).__name__})
         runs=None
     summary=schedule_health.summarize(now,calendar,record,candidates,runs)
-    merge_state('state/health/'+date+'.json',dict(summary,monitor_errors=errors,source='LIVE_COMPLETION'))
+    if backup:
+        if not summary['owner_terminal_verified'] or not summary['orphan_claim']:
+            return
+        summary.update(backup_run_id=backup, backup_runs_observed=True,
+                       state='ORPHAN_CLAIM_BLOCKING_BACKUPS')
+    merge_state('state/health/'+date+'.json',dict(summary,monitor_errors=errors,
+                source='BACKUP_BLOCKED' if backup else 'LIVE_COMPLETION'))
 
 
 def preclose_receipts(date, rows):
@@ -702,6 +708,8 @@ def _run(mode, output):
             'snapshots':{},'official_validation':'unverified'},
             recovery={'started':started,'schedule_run':schedule_run,'output':output})
         if not claimed:
+            if prior.get('capture_owner_run_id') and (output/'orphan_claim_check.json').exists():
+                diagnostic(lambda:completion_health(date,prior['capture_owner_run_id'],backup=run_id))
             (output/'skipped.json').write_text(json.dumps({'status':'skipped_existing_capture','prior_run':prior.get('run_id')}))
             return 0
     pool = concurrent.futures.ThreadPoolExecutor(max_workers=1)

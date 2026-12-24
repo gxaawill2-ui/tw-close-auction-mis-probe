@@ -268,6 +268,61 @@ class RecoveryTests(unittest.TestCase):
         self.assertEqual(order,['atomic_claim','mock_collector']);mis.assert_not_called()
 
 
+    def test_listing_failure_exact_mirror_and_protected_variants(self):
+        files = {
+            'run_summary.json': json.dumps(dict(status='failed',capture_outcome='CAPTURE_FAILED',
+                error='TimeoutError:timeout',finished_at=clock().isoformat(),trade_date=DATE,run_id='123')),
+            'controller_status.json': json.dumps(dict(mode='live',exit_code=1,status_errors=[],
+                                                       finished_at=clock().isoformat())),
+            'claim_admission.json':json.dumps(dict(trade_date=DATE,allowed=True)),
+            'universe_fetch_attempts.jsonl':json.dumps(dict(market='TPEx',error='TimeoutError:timeout')),
+            'universe_source_TWSE.json':'[]',
+        }
+        def bundle(inner,outer=files):
+            return archive({**{'results/'+k:v for k,v in outer.items()},
+                            'mis-probe-'+DATE+'.zip':archive(inner)})
+        raw=bundle(files)
+        result,saved,puts,_=self.simulate(raw=raw,owner=owner_run('failure'))
+        self.assertTrue(result[0])
+        self.assertEqual(len(puts),1)
+        self.assertEqual(saved['claim_history'][0]['record'],old_claim())
+        self.assertFalse(self.simulate(raw=raw,conflict=True)[0][0])
+        for change in [{'preclose_raw.jsonl':''},{'unknown.zip':'bad'},
+                       {'controller_status.json':'{}'},{'universe_source_TPEx.json':'[]'},
+                       {'run_summary.json':files['run_summary.json'].replace('123','999')}]:
+            changed={**files,**change}
+            for invalid in [bundle(changed),bundle(changed,changed),bundle(files,changed)]:
+                self.assertFalse(self.simulate(raw=invalid)[0][0])
+        self.assertFalse(self.simulate(raw=raw,record=dict(old_claim(),preclose_captured=True))[0][0])
+
+    def test_backup_updates_health_only_for_terminal_owner(self):
+        for status in ['completed','in_progress']:
+            runs={'total_count':1,'workflow_runs':[dict(owner_run(),status=status)]}
+            with patch.object(probe,'now_tpe',return_value=clock()), \
+                 patch.object(control,'read_state',side_effect=[(old_claim(),'sha'),({},None),
+                     ({'year':2026,'closed_dates':[]},'cal')]), \
+                 patch.object(control,'api',return_value=runs),patch.object(control,'merge_state') as write:
+                control.completion_health(DATE,'123',backup='456')
+                if status=='completed':
+                    self.assertEqual(write.call_args.args[0],'state/health/'+DATE+'.json')
+                    self.assertEqual(write.call_args.args[1]['state'],'ORPHAN_CLAIM_BLOCKING_BACKUPS')
+                else:
+                    write.assert_not_called()
+
+    def test_tpex_gateway_retries_keep_request_cap_and_throttle_stop(self):
+        tw=json.dumps([{'公司代號':str(c),'公司簡稱':'test'} for c in range(2000,2501)]).encode()
+        def error(code):return urllib.error.HTTPError('',code,'gateway',{},None)
+        for hour,errors,waits in [('13:01:00',[error(525),error(520),TimeoutError()],[3,8]),
+                                  ('13:22:00',[error(525),error(520),TimeoutError()],[.5,1]),
+                                  ('13:00:00',[error(429)],[]),('13:00:00',[error(403)],[])]:
+            with patch.object(probe,'now_tpe',return_value=clock(hour)), \
+                 patch.object(probe,'get_bytes',side_effect=[(200,tw),*errors]) as get, \
+                 patch.object(probe.time,'sleep') as sleep:
+                with self.assertRaises(OSError):probe.fetch_universe()
+                self.assertEqual(get.call_count,1+len(errors))
+                self.assertEqual([c.args[0] for c in sleep.call_args_list],waits)
+
+
 class HealthTests(unittest.TestCase):
     def test_terminated_owner_and_blocked_backups_are_not_capturing_or_zero(self):
         backup={**owner_run(),'id':456,'event':'workflow_dispatch','created_at':DATE+'T13:00:30+08:00','conclusion':'success'}

@@ -105,10 +105,53 @@ SAFE_FILES = {'universe.json', 'company_universe.json', 'tradable_universe.json'
 MAX_ARCHIVE = 8 * 1024 * 1024
 
 
-def inspect_archive(raw):
+def _failed_listing_bundle(archive, files, owner, day):
+    """Only the collector's exact pre-capture failure package may mirror results."""
+    name = f'mis-probe-{day}.zip'
+    reports = {'run_summary.json', 'controller_status.json'}
+    names = {f.filename for f in files}
+    required = {'results/'+x for x in reports | {'universe_fetch_attempts.jsonl', 'claim_admission.json'}}
+    if (not owner or not day or name not in names or not required <= names or
+            len(names) != len(files) or any(f.is_dir() or f.filename != f.orig_filename or
+            (f.external_attr >> 16) & 0o170000 == 0o120000 for f in files)):
+        raise ValueError('INVALID_FAILURE_PACKAGE')
+    summary = json.loads(archive.read('results/run_summary.json'))
+    controller = json.loads(archive.read('results/controller_status.json'))
+    admission = json.loads(archive.read('results/claim_admission.json'))
+    attempts = [json.loads(line) for line in archive.read('results/universe_fetch_attempts.jsonl').splitlines()]
+    if (set(summary) != {'status','capture_outcome','error','finished_at','trade_date','run_id'} or
+            summary['trade_date'] != day or summary['run_id'] != str(owner) or
+            summary['status'] != 'failed' or summary['capture_outcome'] != 'CAPTURE_FAILED' or
+            set(controller) != {'mode','exit_code','status_errors','finished_at'} or
+            controller['mode'] != 'live' or controller['exit_code'] != 1 or controller['status_errors'] != [] or
+            admission.get('trade_date') != day or admission.get('allowed') is not True or
+            not attempts or attempts[-1].get('market') not in ('TWSE','TPEx') or
+            not summary['error'] or attempts[-1].get('error') != summary['error'] or
+            'results/universe_source_'+attempts[-1]['market']+'.json' in names or
+            any(x not in {name} | required and x not in {
+                'results/calendar_gate.json','results/official_calendar.json',
+                'results/official_calendar_attempt_1.json','results/official_calendar_attempt_2.json',
+                'results/official_calendar_cache.json','results/universe_source_TWSE.json'} for x in names)):
+        raise ValueError('UNVERIFIED_LISTING_FAILURE')
+    mirror = archive.read(name)
+    with zipfile.ZipFile(io.BytesIO(mirror)) as inner:
+        members = inner.infolist()
+        if (len(members) != len(files)-1 or
+                {'results/'+f.filename for f in members} != names-{name} or
+                sum(f.file_size for f in members) > 32*1024*1024):
+            raise ValueError('INVALID_FAILURE_MIRROR')
+        for f in members:
+            if (f.filename != f.orig_filename or '/' in f.filename or
+                    (f.external_attr >> 16) & 0o170000 == 0o120000 or
+                    inner.read(f) != archive.read('results/'+f.filename)):
+                raise ValueError('FAILURE_MIRROR_MISMATCH')
+    return name, reports
+
+
+def inspect_archive(raw, owner=None, day=None):
     """A complete, digest-checked archive must contain only known pre-market IO.
 
-    Missing/empty archives, any raw file (even empty), nested ZIP, unknown filename,
+    Missing/empty archives, any raw file (even empty), unverified nested ZIP, unknown filename,
     malformed JSON, duplicate paths and oversized input cannot authorize recovery.
     This intentionally favors missed recovery over duplicate market capture.
     """
@@ -119,13 +162,21 @@ def inspect_archive(raw):
         files = archive.infolist()
         if not files or len(files) > 100 or sum(x.file_size for x in files) > 32 * 1024 * 1024:
             raise ValueError('UNVERIFIABLE_ARTIFACT_INVENTORY')
+        reports = set()
+        mirror = None
+        if any(f.filename.endswith('.zip') for f in files):
+            mirror, reports = _failed_listing_bundle(archive, files, owner, day)
         seen = set()
         for item in files:
+            if item.filename == mirror:
+                inventory.append({'path':mirror, 'size':item.file_size, 'format':'EXACT_MIRROR',
+                                  'sha256':hashlib.sha256(archive.read(item)).hexdigest()})
+                continue
             path = PurePosixPath(item.filename)
             if item.is_dir():
                 continue
             if (len(path.parts) != 2 or path.parts[0] != 'results' or
-                    path.name not in SAFE_FILES or item.filename in seen or
+                    path.name not in (SAFE_FILES | reports) or item.filename in seen or
                     (item.external_attr >> 16) & 0o170000 == 0o120000):
                 raise ValueError('POSSIBLE_MARKET_EVIDENCE_OR_UNKNOWN_ARTIFACT_FILE')
             seen.add(item.filename)
@@ -160,4 +211,5 @@ def verify_artifact(raw, artifact, owner, run=None):
                 (artifact.get('workflow_run') or {}).get('head_sha')!=run.get('head_sha') or
                 type(run.get('run_attempt')) is not int or run['run_attempt']<1):
             raise ValueError('ARTIFACT_NOT_BOUND_TO_LATEST_RUN_ATTEMPT')
-    return inspect_archive(raw)
+    day = started.date().isoformat() if run is not None else None
+    return inspect_archive(raw, owner, day)
