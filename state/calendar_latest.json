@@ -1,11 +1,11 @@
 {
-  "verified_at": "2026-12-25T13:10:36.327+08:00",
+  "verified_at": "2026-12-25T13:18:41.217+08:00",
   "source": "https://www.twse.com.tw/rwd/zh/holidaySchedule/holidaySchedule?response=json&date=20260101",
   "year": 2026,
   "next_trade_date": "2026-12-28",
   "today": "2026-12-25",
   "is_trading_day": false,
-  "updated_at": "2026-12-25T13:10:36.598+08:00",
+  "updated_at": "2026-12-25T13:18:41.413+08:00",
   "calendar_gate": {
     "status": "LIVE_OFFICIAL_CALENDAR",
     "attempts": [
@@ -15,8 +15,8 @@
         "http_status": 200
       }
     ],
-    "checked_at": "2026-12-25T13:10:36.327+08:00",
-    "verified_at": "2026-12-25T13:10:36.327+08:00",
+    "checked_at": "2026-12-25T13:18:41.217+08:00",
+    "verified_at": "2026-12-25T13:18:41.217+08:00",
     "source": "https://www.twse.com.tw/rwd/zh/holidaySchedule/holidaySchedule?response=json&date=20260101",
     "year": 2026,
     "limitations": "Annual calendar only; intraday emergency closures not independently monitored."
