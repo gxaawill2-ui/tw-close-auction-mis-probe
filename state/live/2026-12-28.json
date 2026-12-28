@@ -1,0 +1,17 @@
+{
+  "trade_date": "2026-12-28",
+  "status": "running",
+  "phase": "starting",
+  "run_id": "52228250689",
+  "runner_started_at": "2026-12-28T13:00:49.411+08:00",
+  "python_started_at": "2026-12-28T13:01:00.038+08:00",
+  "artifact": "mis-probe-52228250689",
+  "error": null,
+  "finished_at": null,
+  "snapshots": {},
+  "official_validation": "unverified",
+  "capture_claimed": true,
+  "capture_owner_run_id": "52228250689",
+  "claimed_at": "2026-12-28T13:01:00.332+08:00",
+  "updated_at": "2026-12-28T13:01:00.332+08:00"
+}
