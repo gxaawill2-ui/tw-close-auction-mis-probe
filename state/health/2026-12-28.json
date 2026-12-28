@@ -1,0 +1,142 @@
+{
+  "trade_date": "2026-12-28",
+  "checked_at": "2026-12-28T13:35:13.708718+08:00",
+  "state": "CAPTURE_FAILED",
+  "is_trading_day": true,
+  "trigger_status": "RUN_CREATED_BY_1302",
+  "primary_check_deadline": "2026-12-28T13:02:00+08:00",
+  "live_runs": [
+    {
+      "run_id": "52228250689",
+      "created_at": "2026-12-28T13:00:37+08:00",
+      "status": "in_progress",
+      "conclusion": null,
+      "event": "workflow_dispatch"
+    },
+    {
+      "run_id": "52229444466",
+      "created_at": "2026-12-28T13:10:19+08:00",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "event": "workflow_dispatch"
+    },
+    {
+      "run_id": "52230468379",
+      "created_at": "2026-12-28T13:18:09+08:00",
+      "status": "pending",
+      "conclusion": null,
+      "event": "workflow_dispatch"
+    }
+  ],
+  "capture_status": "CAPTURE_FAILED",
+  "quality": {
+    "basis": "live_research",
+    "coverage_pct": 15.86,
+    "unknown": 1676,
+    "alerts": [
+      "LOW_COVERAGE",
+      "pre_reference_A_LOW_ELIGIBLE",
+      "pre_reference_B_LOW_RETURN",
+      "pre_reference_B_LOW_ELIGIBLE",
+      "pre_reference_C_LOW_RETURN",
+      "pre_reference_C_LOW_ELIGIBLE",
+      "close_reference_A_LOW_RETURN",
+      "PRE_RETRY_TIMEOUT"
+    ],
+    "phases": {
+      "preclose": {
+        "success_count": 1992,
+        "stock_universe_count": 1992,
+        "missing_count": 0,
+        "not_requested_batches": 0,
+        "first_request_started_at": "2026-12-28T13:24:50.011+08:00",
+        "last_response_received_at": "2026-12-28T13:25:47.066+08:00",
+        "hard_timeouts": 0,
+        "empty_responses": 0
+      },
+      "pre_reference_A": {
+        "success_count": 1992,
+        "stock_universe_count": 1992,
+        "missing_count": 0,
+        "not_requested_batches": 0,
+        "first_request_started_at": "2026-12-28T13:27:00.009+08:00",
+        "last_response_received_at": "2026-12-28T13:27:52.037+08:00",
+        "eligible_observations": 1889,
+        "stale_observations": 50,
+        "hard_timeouts": 0,
+        "empty_responses": 0
+      },
+      "pre_reference_B": {
+        "success_count": 450,
+        "stock_universe_count": 1992,
+        "missing_count": 1542,
+        "not_requested_batches": 0,
+        "first_request_started_at": "2026-12-28T13:28:15.002+08:00",
+        "last_response_received_at": "2026-12-28T13:28:57.006+08:00",
+        "eligible_observations": 436,
+        "stale_observations": 0,
+        "hard_timeouts": 31,
+        "empty_responses": null
+      },
+      "pre_reference_C": {
+        "success_count": 200,
+        "stock_universe_count": 1992,
+        "missing_count": 1792,
+        "not_requested_batches": 0,
+        "first_request_started_at": "2026-12-28T13:29:00.001+08:00",
+        "last_response_received_at": "2026-12-28T13:29:24.011+08:00",
+        "eligible_observations": 0,
+        "stale_observations": 200,
+        "hard_timeouts": 36,
+        "empty_responses": null
+      },
+      "close_reference_A": {
+        "success_count": 1000,
+        "stock_universe_count": 1992,
+        "missing_count": 992,
+        "not_requested_batches": 9,
+        "first_request_started_at": "2026-12-28T13:32:30.009+08:00",
+        "last_response_received_at": "2026-12-28T13:33:18.091+08:00",
+        "hard_timeouts": 0,
+        "empty_responses": 0
+      },
+      "close_reference_B": {
+        "success_count": 1992,
+        "stock_universe_count": 1992,
+        "missing_count": 0,
+        "not_requested_batches": 0,
+        "first_request_started_at": "2026-12-28T13:33:20.009+08:00",
+        "last_response_received_at": "2026-12-28T13:33:36.586+08:00",
+        "hard_timeouts": 0,
+        "empty_responses": 0
+      },
+      "close_reference_C": {
+        "success_count": 1116,
+        "stock_universe_count": 1116,
+        "missing_count": 0,
+        "not_requested_batches": 0,
+        "first_request_started_at": "2026-12-28T13:34:10.007+08:00",
+        "last_response_received_at": "2026-12-28T13:34:56.718+08:00",
+        "hard_timeouts": 0,
+        "empty_responses": 0
+      }
+    },
+    "pre_retry_status": [
+      "HARD_TIMEOUT"
+    ],
+    "first_write": null
+  },
+  "publication_attempt_failed": false,
+  "publication_status": "NOT_PUBLISHED",
+  "candidate_count": null,
+  "claim_owner_run_id": "52228250689",
+  "owner_terminal_verified": false,
+  "orphan_claim": false,
+  "backup_runs_observed": false,
+  "mis_requests": 0,
+  "no_backfill": true,
+  "limitations": "Run creation is not runner start; external HTTP/token status requires provider history. Native health schedule can itself be delayed.",
+  "monitor_errors": [],
+  "source": "LIVE_COMPLETION",
+  "updated_at": "2026-12-28T13:35:15.987+08:00"
+}
