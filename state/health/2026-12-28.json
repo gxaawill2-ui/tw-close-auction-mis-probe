@@ -1,6 +1,6 @@
 {
   "trade_date": "2026-12-28",
-  "checked_at": "2026-12-28T20:47:31.714389+08:00",
+  "checked_at": "2026-12-28T22:48:34.352777+08:00",
   "state": "OWNER_TERMINATED_WITH_CAPTURE_EVIDENCE",
   "is_trading_day": true,
   "trigger_status": "RUN_CREATED_BY_1302",
@@ -30,6 +30,20 @@
     {
       "run_id": "52295446006",
       "created_at": "2026-12-28T20:31:02+08:00",
+      "status": "completed",
+      "conclusion": "success",
+      "event": "schedule"
+    },
+    {
+      "run_id": "52310987817",
+      "created_at": "2026-12-28T22:04:12+08:00",
+      "status": "completed",
+      "conclusion": "success",
+      "event": "schedule"
+    },
+    {
+      "run_id": "52311590236",
+      "created_at": "2026-12-28T22:07:37+08:00",
       "status": "completed",
       "conclusion": "success",
       "event": "schedule"
@@ -145,5 +159,5 @@
   "limitations": "Run creation is not runner start; external HTTP/token status requires provider history. Native health schedule can itself be delayed.",
   "monitor_errors": [],
   "source": "HEALTH_WORKFLOW",
-  "updated_at": "2026-12-28T20:47:32.961+08:00"
+  "updated_at": "2026-12-28T22:48:36.097+08:00"
 }
