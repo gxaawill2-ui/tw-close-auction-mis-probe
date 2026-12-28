@@ -18,10 +18,21 @@ FIXED = {'preclose', 'pre_reference_A', 'close_reference_A',
          'close_reference_B', 'close_reference_C'}
 
 
+def _socket_timeout(label, index, count, width, sample, retry):
+    # The opening wave used to consume 20 of close A's 48 seconds on stalls.
+    # Reserve time for the untouched queue. The parent still owns the hard cutoff.
+    if sample:
+        return 18
+    if label == 'close_reference_A' and not retry and index < width and count >= 6 * width:
+        return 12
+    return 20
+
+
 def _worker(tasks, directory, cutoff, sample):
     import probe
     import mis_transport
     blocked = threading.Event()
+    label = directory.name.removeprefix('phase-').rsplit('-', 1)[0]
 
     def request(index, planned, symbols, prior=None):
         now = probe.now_tpe()
@@ -42,7 +53,8 @@ def _worker(tasks, directory, cutoff, sample):
             if blocked.is_set() or probe.now_tpe() >= cutoff:
                 return
             _atomic(folder/'retry-started.json', {'at': probe.iso()})
-        result = probe.fetch_mis(symbols, 0, 18 if sample else 20, cutoff)
+        timeout = _socket_timeout(label, index, len(tasks), probe.CONCURRENCY, sample, prior is not None)
+        result = probe.fetch_mis(symbols, 0, timeout, cutoff)
         mis_transport.record(result)
         if result.http_status in (403, 429):
             blocked.set()

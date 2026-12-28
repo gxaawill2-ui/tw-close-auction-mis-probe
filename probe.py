@@ -587,7 +587,11 @@ def _live(output: Path) -> int:
                                        'close_window','close_reference_A','close_reference_B','close_reference_C'])
         if datetime.now(first.tzinfo) + timedelta(seconds=30) < first:
             import bounded_reference
-            bounded_reference.prepare(output)
+            lead = (first - datetime.now(first.tzinfo)).total_seconds()
+            batches = (len(universe) + BATCH_SIZE - 1) // BATCH_SIZE
+            bounded_reference.prepare(output,
+                batches=batches if lead >= 120 else min(batches, bounded_reference.CONCURRENCY),
+                stop_at=time.monotonic() + max(0, lead - 20))
     wait_until(first)
     if now_tpe() > target(date, "13:24:50") + timedelta(milliseconds=750):
         raise RuntimeError("failed_late_capture: preclose start missed; no backfill")

@@ -16,6 +16,7 @@ from datetime import timedelta
 from pathlib import Path
 
 CONCURRENCY = 8
+MAX_STANDBY_BATCHES = 44  # 2,200 symbols, no extra HTTP workers
 # C retains its original cap. B has a longer window and a separate reserve.
 MAX_REQUEST_SECONDS = 8.0
 MIN_REQUEST_SECONDS = 1.0
@@ -107,14 +108,19 @@ def _stop(child):
     child.join(0)
 
 
-def prepare(output, worker=_worker):
-    # Only prime the first eight slots per phase, with no HTTP or symbols.
+def prepare(output, worker=_worker, *, batches=CONCURRENCY, stop_at=None):
+    # Move process startup out of the HTTP budget. No symbols or requests
+    # before release. Interleave B and C waves if resources run short.
     # Slot numbers are independent of C's eventual priority permutation.
     import bounded_phase
-    labels = [(phase, slot) for phase in ('pre_reference_B', 'pre_reference_C')
-              for slot in range(CONCURRENCY)]
+    def labels():
+        for slot in range(min(MAX_STANDBY_BATCHES, batches)):
+            for phase in ('pre_reference_B', 'pre_reference_C'):
+                if stop_at is not None and time.monotonic() >= stop_at:
+                    return
+                yield phase, slot
     try:
-        bounded_phase.prepare(output, labels, worker)
+        bounded_phase.prepare(output, labels(), worker)
     except (RuntimeError, OSError) as exc:
         print('REFERENCE_STANDBY_FALLBACK', type(exc).__name__)
 
@@ -212,12 +218,13 @@ def capture(phase, planned, universe, output, deadline, *, ctx=None, child_targe
                 launched=tick(); job_times[index]=probe.iso(clock())
                 args=(group,probe.iso(phase_end),limit,str(folder))
                 slot=next_batch-1
-                if slot < CONCURRENCY:
+                if slot < MAX_STANDBY_BATCHES:
                     standby=bounded_phase.take_standby(output,(phase,slot),args)
                     if standby is not None:
                         active[index]=(standby,group,folder,launched,limit)
                         warm_slots.append(index+1)
-                        release_after=tick()+.02
+                        if slot < CONCURRENCY:
+                            release_after=tick()+.02
                         break
                 child=ctx.Process(target=child_target or _worker, args=args,daemon=True)
                 try:

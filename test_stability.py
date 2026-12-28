@@ -192,3 +192,54 @@ class Stability(unittest.TestCase):
         stuck.is_alive.return_value=True
         with self.assertRaisesRegex(RuntimeError,'DID_NOT_STOP'):
             bounded_reference._stop(stuck)
+
+    def test_close_a_first_wave_reserves_queue_time_only(self):
+        budget = bounded_phase._socket_timeout
+        for label in sorted(bounded_phase.FIXED):
+            for index in range(44):
+                self.assertEqual(budget(label,index,44,5,False,False),
+                    12 if label=='close_reference_A' and index<5 else 20)
+                self.assertEqual(budget(label,index,44,5,False,True),20)
+        self.assertEqual(budget('close_reference_A',0,5,5,False,False),20)
+        self.assertEqual(budget('close_window',0,40,5,True,False),18)
+
+    def test_close_a_budget_reaches_transport_once_per_batch(self):
+        folder=self.out/'phase-close_reference_A-test'
+        folder.mkdir()
+        now=probe.now_tpe()
+        calls={}
+        def fetch(group, retry, timeout, cutoff):
+            calls.setdefault(group[0]['code'],[]).append((retry,timeout))
+            return probe.FetchResult(probe.iso(),probe.iso(),0,200,0,None,'{}',{})
+        tasks=[(now,[dict(SYMBOL,code=str(i))]) for i in range(40)]
+        with patch.object(probe,'fetch_mis',side_effect=fetch):
+            bounded_phase._worker(tasks,folder,now+timedelta(seconds=48),False)
+        self.assertEqual(calls,{str(i):[(0,12 if i<5 else 20)] for i in range(40)})
+
+    def test_reference_preparation_bounded_and_interleaved(self):
+        import bounded_reference as ref
+        with patch.object(bounded_phase,'prepare') as prepare:
+            ref.prepare(self.out,batches=200)
+            labels=list(prepare.call_args.args[1])
+            self.assertEqual(len(set(labels)),88)
+            self.assertEqual(labels[:2],[('pre_reference_B',0),('pre_reference_C',0)])
+            ref.prepare(self.out,batches=40,stop_at=time.monotonic()-1)
+            self.assertEqual(list(prepare.call_args.args[1]),[])
+
+    def test_warm_second_wave_once_with_permuted_c(self):
+        import bounded_reference as ref
+        from test_bounded_reference import synthetic_complete, SYMBOLS
+        start=probe.now_tpe()
+        plan={'order':list(reversed(range(10))), 'unresolved_per_batch':[50]*10,
+              'ab_median_seconds':0}
+        try:
+            ref.prepare(self.out,synthetic_complete,batches=10)
+            self.assertFalse(list(self.out.iterdir()))
+            shot=ref.capture('pre_reference_C',start,SYMBOLS[:500],self.out,
+                             start+timedelta(seconds=30),dispatch=plan,child_target=synthetic_complete)
+            self.assertEqual(shot['metrics']['standby_batch_numbers'],list(range(10,0,-1)))
+            self.assertEqual(shot['metrics']['success_count'],500)
+            self.assertEqual(sorted(r['batch_no'] for r in shot['records']),list(range(1,11)))
+        finally:
+            bounded_phase.cleanup(self.out)
+        self.assertFalse(any(key[0]==self.out for key in bounded_phase._warm))
