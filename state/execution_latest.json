@@ -1,11 +1,11 @@
 {
-  "event": "workflow_dispatch",
-  "cron": "",
+  "event": "schedule",
+  "cron": "47 3 * * 1-5",
   "declared_source": "manual",
   "source_verified": false,
-  "mode": null,
-  "run_id": "52269781651",
-  "runner_started_at": "2026-12-28T17:50:37.765+08:00",
-  "received_at": "2026-12-28T17:50:37.765+08:00",
-  "updated_at": "2026-12-28T17:50:40.729+08:00"
+  "mode": "live",
+  "run_id": "52295446006",
+  "runner_started_at": "2026-12-28T20:31:10.804+08:00",
+  "received_at": "2026-12-28T20:31:15.230+08:00",
+  "updated_at": "2026-12-28T20:31:18.627+08:00"
 }
