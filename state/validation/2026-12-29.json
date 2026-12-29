@@ -1,8 +1,8 @@
 {
   "trade_date": "2026-12-29",
-  "checked_at": "2026-12-29T04:23:58.782+08:00",
-  "run_id": "52378369078",
-  "status": "PENDING_NO_CAPTURE",
+  "checked_at": "2026-12-29T14:50:45.819+08:00",
+  "run_id": "52467616708",
+  "status": "PENDING",
   "publication_observations": [
     {
       "checked_at": "2026-12-29T01:18:06.249+08:00",
@@ -18,8 +18,112 @@
       "checked_at": "2026-12-29T04:23:58.782+08:00",
       "status": "PENDING_NO_CAPTURE",
       "sources": []
+    },
+    {
+      "checked_at": "2026-12-29T14:50:45.819+08:00",
+      "status": "PENDING",
+      "sources": [
+        {
+          "ex": "tse",
+          "url": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20261229&type=ALLBUT0999&response=json",
+          "checked_at": "2026-12-29T14:50:50.221+08:00",
+          "http_status": 200,
+          "status": "AVAILABLE_SAME_DATE",
+          "row_count": 1406,
+          "response_date": "20261229"
+        },
+        {
+          "ex": "otc",
+          "url": "https://www.tpex.org.tw/www/zh-tw/afterTrading/dailyQuotes?date=2026%2F12%2F29&response=json",
+          "checked_at": "2026-12-29T14:50:50.966+08:00",
+          "http_status": 200,
+          "status": "PENDING_EMPTY_TABLE",
+          "row_count": 0,
+          "response_date": "20261229"
+        }
+      ]
     }
   ],
   "publication_timing_note": "Only observed checks bound availability; exact release time is not assumed.",
-  "updated_at": "2026-12-29T04:23:59.009+08:00"
+  "updated_at": "2026-12-29T14:51:06.724+08:00",
+  "source_capture_run_id": "52453063621",
+  "source_capture_artifact_id": 18116394736,
+  "official_validation": "PENDING",
+  "matches": 781,
+  "mismatches": 3,
+  "unavailable": 1208,
+  "official_sources": [
+    {
+      "ex": "tse",
+      "url": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20261229&type=ALLBUT0999&response=json",
+      "checked_at": "2026-12-29T14:50:50.221+08:00",
+      "http_status": 200,
+      "status": "AVAILABLE_SAME_DATE",
+      "row_count": 1406,
+      "response_date": "20261229"
+    },
+    {
+      "ex": "otc",
+      "url": "https://www.tpex.org.tw/www/zh-tw/afterTrading/dailyQuotes?date=2026%2F12%2F29&response=json",
+      "checked_at": "2026-12-29T14:50:50.966+08:00",
+      "http_status": 200,
+      "status": "PENDING_EMPTY_TABLE",
+      "row_count": 0,
+      "response_date": "20261229"
+    }
+  ],
+  "freshness": {
+    "p_before_validated_count": 0,
+    "p_close_validated_count": 0,
+    "both_validated_count": 0
+  },
+  "convergence": {
+    "version": "DUAL_SNAPSHOT_RESEARCH_V1",
+    "status": "RESEARCH_ONLY",
+    "universe_count": 1992,
+    "p_before_converged_count": 50,
+    "p_close_converged_count": 1561,
+    "both_converged_count": 0,
+    "unknown_count": 1992,
+    "stale_batch_count": 19,
+    "server_regression_response_count": 0,
+    "targeted_retry_count": 0,
+    "targeted_http_attempt_count": 0,
+    "true_delayed_close_candidate_count": 0,
+    "delayed_transition_candidate_count": 0,
+    "no_closing_new_trade_count": 301,
+    "research_calculable_count": 50,
+    "p_before_validated_count": 0,
+    "p_close_validated_count": 0,
+    "both_validated_count": 0,
+    "p_before_original_AB_converged_count": 50,
+    "p_before_recovered_by_targeted_retry_count": 0,
+    "p_close_original_AB_converged_count": 1561,
+    "p_close_recovered_by_targeted_retry_count": 0,
+    "stale_response_count": 19,
+    "p_before_original_AB_with_retry_converged_count": 50,
+    "p_before_ABC_converged_count": 0,
+    "p_before_AB_converged_count": 50,
+    "p_before_AC_converged_count": 0,
+    "p_before_BC_converged_count": 0,
+    "p_before_unresolved_count": 1942,
+    "p_before_unresolved_tse_count": 1041,
+    "p_before_unresolved_otc_count": 901,
+    "research_close_AB_converged_count": 1551,
+    "research_close_AC_converged_count": 0,
+    "research_close_BC_converged_count": 392,
+    "research_close_A_1330_fresh_candidate_count": 0,
+    "research_close_TARGETED_converged_count": 0,
+    "research_close_delayed_close_candidate_count": 14,
+    "research_close_unresolved_count": 35,
+    "validated": false,
+    "research_candidate_count": 0
+  },
+  "candidate_status": "RESEARCH_ONLY",
+  "candidate_count": 0,
+  "artifact": "mis-validation-52467616708",
+  "candidate_publication": {
+    "status": "FAILED",
+    "error": "ValueError:SAVED_CAPTURE_INCOMPLETE_OR_CORRUPT:[{\"phase\":\"preclose\",\"reason\":\"MANDATORY_CAPTURE_NOT_EXECUTED\"},{\"phase\":\"preclose\",\"reason\":\"MANDATORY_CAPTURE_NOT_EXECUTED\"}]"
+  }
 }
