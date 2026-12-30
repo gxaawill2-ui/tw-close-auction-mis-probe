@@ -1,8 +1,8 @@
 {
   "trade_date": "2026-12-30",
-  "checked_at": "2026-12-30T14:50:26.469+08:00",
-  "run_id": "52697867772",
-  "status": "PENDING",
+  "checked_at": "2026-12-30T15:20:27.783+08:00",
+  "run_id": "52702064119",
+  "status": "SAME_DATE_COMPARISON_ONLY",
   "publication_observations": [
     {
       "checked_at": "2026-12-30T01:35:35.737+08:00",
@@ -32,21 +32,45 @@
           "response_date": "20261230"
         }
       ]
+    },
+    {
+      "checked_at": "2026-12-30T15:20:27.783+08:00",
+      "status": "SAME_DATE_COMPARISON_ONLY",
+      "sources": [
+        {
+          "ex": "tse",
+          "url": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20261230&type=ALLBUT0999&response=json",
+          "checked_at": "2026-12-30T15:20:30.285+08:00",
+          "http_status": 200,
+          "status": "AVAILABLE_SAME_DATE",
+          "row_count": 1406,
+          "response_date": "20261230"
+        },
+        {
+          "ex": "otc",
+          "url": "https://www.tpex.org.tw/www/zh-tw/afterTrading/dailyQuotes?date=2026%2F12%2F30&response=json",
+          "checked_at": "2026-12-30T15:20:31.724+08:00",
+          "http_status": 200,
+          "status": "AVAILABLE_SAME_DATE",
+          "row_count": 13862,
+          "response_date": "20261230"
+        }
+      ]
     }
   ],
   "publication_timing_note": "Only observed checks bound availability; exact release time is not assumed.",
-  "updated_at": "2026-12-30T14:50:36.966+08:00",
+  "updated_at": "2026-12-30T15:21:30.899+08:00",
   "source_capture_run_id": "52683279555",
   "source_capture_artifact_id": 18215036008,
-  "official_validation": "PENDING",
-  "matches": 191,
-  "mismatches": 1,
-  "unavailable": 1803,
+  "official_validation": "SAME_DATE_COMPARISON_ONLY",
+  "matches": 669,
+  "mismatches": 4,
+  "unavailable": 1322,
   "official_sources": [
     {
       "ex": "tse",
       "url": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20261230&type=ALLBUT0999&response=json",
-      "checked_at": "2026-12-30T14:50:29.002+08:00",
+      "checked_at": "2026-12-30T15:20:30.285+08:00",
       "http_status": 200,
       "status": "AVAILABLE_SAME_DATE",
       "row_count": 1406,
@@ -55,10 +79,10 @@
     {
       "ex": "otc",
       "url": "https://www.tpex.org.tw/www/zh-tw/afterTrading/dailyQuotes?date=2026%2F12%2F30&response=json",
-      "checked_at": "2026-12-30T14:50:32.249+08:00",
+      "checked_at": "2026-12-30T15:20:31.724+08:00",
       "http_status": 200,
-      "status": "PENDING_EMPTY_TABLE",
-      "row_count": 0,
+      "status": "AVAILABLE_SAME_DATE",
+      "row_count": 13862,
       "response_date": "20261230"
     }
   ],
@@ -111,7 +135,7 @@
   },
   "candidate_status": "RESEARCH_ONLY",
   "candidate_count": 4,
-  "artifact": "mis-validation-52697867772",
+  "artifact": "mis-validation-52702064119",
   "candidate_publication": {
     "status": "FAILED",
     "error": "ValueError:SAVED_CAPTURE_INCOMPLETE_OR_CORRUPT:[{\"phase\":\"preclose\",\"reason\":\"MANDATORY_CAPTURE_NOT_EXECUTED\"},{\"phase\":\"close_reference_A\",\"reason\":\"MANDATORY_CAPTURE_NOT_EXECUTED\"},{\"phase\":\"close_reference_A\",\"reason\":\"MANDATORY_CAPTURE_NOT_EXECUTED\"},{\"phase\":\"close_reference_A\",\"reason\":\"MANDATORY_CAPTURE_NOT_EXECUTED\"},{\"phase\":\"close_reference_A\",\"reason\":\"MANDATORY_CAPTURE_NOT_EXECUTED\"},{\"phase\":\"close_reference_A\",\"reason\":\"MANDATORY_CAPTURE_NOT_EXECUTED\"},{\"phase\":\"close_reference_A\",\"reason\":\"MANDATORY_CAPTURE_NOT_EXECUTED\"},{\"phase\":\"close_reference_A\",\"reason\":\"MANDATORY_CAPTURE_NOT_EXECUTED\"},{\"phase\":\"close_reference_A\",\"reason\":\"MANDATORY_CAPTURE_NOT_EXECUTED\"},{\"phase\":\"close_reference_A\",\"reason\":\"MANDATORY_CAPTURE_NOT_EXECUTED\"},{\"phase\":\"close_reference_A\",\"reason\":\"MANDATORY_CAPTURE_NOT_EXECUTED\"},{\"phase\":\"close_reference_B\",\"reason\":\"MANDATORY_CAPTURE_NOT_EXECUTED\"},{\"phase\":\"close_reference_B\",\"reason\":\"MANDATORY_CAPTURE_NOT_EXECUTED\"}]"
