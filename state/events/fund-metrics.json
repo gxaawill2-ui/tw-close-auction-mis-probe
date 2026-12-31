@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-31T08:38:01+08:00",
+  "updated_at": "2026-12-31T14:26:24+08:00",
   "funds": [
     {
       "fund_code": "0050",
@@ -9,7 +9,7 @@
       "aum_date_basis": "NAV_VALUATION_DATE_IN_SAME_OFFICIAL_PCF",
       "source_uploaded_at": "2026-12-30T15:58:32+08:00",
       "information_available_as_of": "2026-12-31T01:10:53+08:00",
-      "last_checked_at": "2026-12-31T08:37:51+08:00",
+      "last_checked_at": "2026-12-31T14:26:13+08:00",
       "source_url": "https://www.yuantaetfs.com/tradeInfo/pcf/0050",
       "evidence_kind": "OFFICIAL_ISSUER_PCF_NET_ASSETS; NOT_ORDER_AMOUNT"
     },
@@ -21,7 +21,7 @@
       "aum_date_basis": "NAV_VALUATION_DATE_IN_SAME_OFFICIAL_PCF",
       "source_uploaded_at": "2026-12-30T16:12:19+08:00",
       "information_available_as_of": "2026-12-31T01:10:59+08:00",
-      "last_checked_at": "2026-12-31T08:37:55+08:00",
+      "last_checked_at": "2026-12-31T14:26:19+08:00",
       "source_url": "https://www.yuantaetfs.com/tradeInfo/pcf/0051",
       "evidence_kind": "OFFICIAL_ISSUER_PCF_NET_ASSETS; NOT_ORDER_AMOUNT"
     },
@@ -33,7 +33,7 @@
       "aum_date_basis": "NAV_VALUATION_DATE_IN_SAME_OFFICIAL_PCF",
       "source_uploaded_at": "2026-12-30T16:34:02+08:00",
       "information_available_as_of": "2026-12-31T01:11:04+08:00",
-      "last_checked_at": "2026-12-31T08:38:01+08:00",
+      "last_checked_at": "2026-12-31T14:26:24+08:00",
       "source_url": "https://www.yuantaetfs.com/tradeInfo/pcf/0056",
       "evidence_kind": "OFFICIAL_ISSUER_PCF_NET_ASSETS; NOT_ORDER_AMOUNT"
     }
