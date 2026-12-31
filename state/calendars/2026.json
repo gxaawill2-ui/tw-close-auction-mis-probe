@@ -4,7 +4,7 @@
   "source": "https://www.twse.com.tw/rwd/zh/holidaySchedule/holidaySchedule?response=json&date=20260101",
   "source_capture_artifact": "mis-probe-36856545941",
   "source_file": "official_calendar.json",
-  "verified_at": "2026-12-30T13:00:57.452+08:00",
+  "verified_at": "2026-12-31T13:01:04.773+08:00",
   "closed_dates": [
     "2026-01-01",
     "2026-02-12",
@@ -32,5 +32,5 @@
     "2026-12-25"
   ],
   "limitations": "Intraday emergency closures not independently monitored; live runner rechecks official calendar.",
-  "updated_at": "2026-12-30T13:01:02.839+08:00"
+  "updated_at": "2026-12-31T13:01:06.323+08:00"
 }
