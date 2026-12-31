@@ -1,18 +1,18 @@
 {
-  "generated_at": "2026-12-31T14:26:24+08:00",
+  "generated_at": "2027-01-01T01:23:25+08:00",
   "coverage_status": "PARTIAL",
   "source_total": 27,
   "source_classes": {
-    "VERIFIED_AUTOMATIC": 9,
+    "VERIFIED_AUTOMATIC": 10,
     "DATE_ONLY": 5,
     "MONITOR_ONLY": 3,
-    "RESTRICTED": 6,
+    "RESTRICTED": 5,
     "UNAVAILABLE": 4
   },
   "new_events": 0,
   "corrected_events": 0,
   "conflicting_events": 0,
-  "pending_review_documents": 322,
+  "pending_review_documents": 323,
   "newly_observed_etfs": 0,
   "corrected_etfs": 0,
   "confirmed_etf_mappings": 64,
