@@ -1,11 +1,11 @@
 {
-  "verified_at": "2027-01-01T13:00:46.472+08:00",
+  "verified_at": "2027-01-01T13:10:29.951+08:00",
   "source": "https://www.twse.com.tw/rwd/zh/holidaySchedule/holidaySchedule?response=json&date=20270101",
   "year": 2027,
   "next_trade_date": "2027-01-04",
   "today": "2027-01-01",
   "is_trading_day": false,
-  "updated_at": "2027-01-01T13:00:48.736+08:00",
+  "updated_at": "2027-01-01T13:10:30.130+08:00",
   "calendar_gate": {
     "status": "LIVE_OFFICIAL_CALENDAR",
     "attempts": [
@@ -15,8 +15,8 @@
         "http_status": 200
       }
     ],
-    "checked_at": "2027-01-01T13:00:46.472+08:00",
-    "verified_at": "2027-01-01T13:00:46.472+08:00",
+    "checked_at": "2027-01-01T13:10:29.951+08:00",
+    "verified_at": "2027-01-01T13:10:29.951+08:00",
     "source": "https://www.twse.com.tw/rwd/zh/holidaySchedule/holidaySchedule?response=json&date=20270101",
     "year": 2027,
     "limitations": "Annual calendar only; intraday emergency closures not independently monitored."
