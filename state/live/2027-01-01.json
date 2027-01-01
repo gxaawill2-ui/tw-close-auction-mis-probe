@@ -1,0 +1,11 @@
+{
+  "trade_date": "2027-01-01",
+  "status": "failed_late_start",
+  "phase": "failed_late_start",
+  "runner_started_at": "2027-01-01T19:52:43.733+08:00",
+  "run_id": "53134612935",
+  "python_started_at": "2027-01-01T19:52:47.637+08:00",
+  "error": "Ready after 13:24:45; no backfill permitted",
+  "artifact": "mis-probe-53134612935",
+  "updated_at": "2027-01-01T19:52:51.488+08:00"
+}
