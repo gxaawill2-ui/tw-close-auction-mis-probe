@@ -16,7 +16,7 @@
   "eligible": true,
   "original_slot_not_fulfilled": true,
   "runner_started_at": "2027-01-01T17:36:19Z",
-  "scan_started_at": null,
+  "scan_started_at": "2027-01-02T01:36:33.536640+08:00",
   "scan_finished_at": null,
   "published_at": null,
   "result": "LEASED",
