@@ -1,6 +1,6 @@
 {
   "trade_date": "2027-01-01",
-  "checked_at": "2027-01-01T20:09:35.644218+08:00",
+  "checked_at": "2027-01-01T21:56:19.123104+08:00",
   "state": "NONTRADING_DAY",
   "is_trading_day": false,
   "trigger_status": "NOT_REQUIRED",
@@ -33,6 +33,20 @@
       "status": "completed",
       "conclusion": "failure",
       "event": "schedule"
+    },
+    {
+      "run_id": "53145415035",
+      "created_at": "2027-01-01T21:31:13+08:00",
+      "status": "completed",
+      "conclusion": "failure",
+      "event": "schedule"
+    },
+    {
+      "run_id": "53145811479",
+      "created_at": "2027-01-01T21:34:45+08:00",
+      "status": "completed",
+      "conclusion": "failure",
+      "event": "schedule"
     }
   ],
   "capture_status": "failed_late_start",
@@ -48,7 +62,7 @@
   "publication_attempt_failed": false,
   "publication_status": "NOT_PUBLISHED",
   "candidate_count": null,
-  "claim_owner_run_id": "53134612935",
+  "claim_owner_run_id": "53145811479",
   "owner_terminal_verified": true,
   "orphan_claim": false,
   "backup_runs_observed": false,
@@ -57,5 +71,5 @@
   "limitations": "Run creation is not runner start; external HTTP/token status requires provider history. Native health schedule can itself be delayed.",
   "monitor_errors": [],
   "source": "HEALTH_WORKFLOW",
-  "updated_at": "2027-01-01T20:09:36.807+08:00"
+  "updated_at": "2027-01-01T21:56:20.819+08:00"
 }
